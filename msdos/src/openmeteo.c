@@ -96,6 +96,33 @@ static void resolve_timezone(const char *api_abbr, const char *iana,
 	strcpy(buf, api_abbr);
 }
 
+#define OM_TRIES 3
+
+/* Open and parse omurl, retrying a dropped connect (FujiNet err 900/901). */
+static void om_open_parse(const char *what)
+{
+	char m[LINE_LEN];
+	int t;
+
+	for (t = 0; t < OM_TRIES; t++)
+	{
+		err = network_open(omurl, OPEN_MODE_READ, OPEN_TRANS_NONE);
+		if (err == 0)
+		{
+			err = network_json_parse(omurl);
+			if (err == 0)
+				return;
+			sprintf(m, "%s parse", what);
+		}
+		else
+			sprintf(m, "%s open", what);
+
+		network_close(omurl);
+		if (t == OM_TRIES - 1)
+			handle_err(m);
+	}
+}
+
 bool om_geocoding(LOCATION *loc, char *city)
 {
 	char temp_buf[LINE_LEN];
@@ -104,10 +131,7 @@ bool om_geocoding(LOCATION *loc, char *city)
 	strcat(omurl, city);
 	strcat(omurl, om_geocoding_tail);
 
-	err = network_open(omurl, OPEN_MODE_READ, OPEN_TRANS_NONE);
-	handle_err("open meteo open");
-	err = network_json_parse(omurl);
-	handle_err("open meteo geocoding parse");
+	om_open_parse("open meteo geocoding");
 
 	memset(temp_buf, 0, LINE_LEN);
 	network_json_query(omurl, "/results/0/name", temp_buf);
@@ -163,16 +187,10 @@ void get_om_info(LOCATION *loc, WEATHER *wi, FORECAST *fc)
 	{
 		setup_omurl(loc, om_tail_weather[i], false, i == 0);
 
-		err = network_open(omurl, OPEN_MODE_READ, OPEN_TRANS_NONE);
-		sprintf(msgbuf, "om open %d", i + 1);
-		handle_err(msgbuf);
+		sprintf(msgbuf, "om %d", i + 1);
+		om_open_parse(msgbuf);
 
 		progress_step();
-
-		err = network_json_parse(omurl);
-		sprintf(msgbuf, "om parse %d", i + 1);
-		handle_err(msgbuf);
-
 		progress_step();
 
 		strcpy(wi->name, loc->city);
@@ -188,16 +206,10 @@ void get_om_info(LOCATION *loc, WEATHER *wi, FORECAST *fc)
 	{
 		setup_omurl(loc, om_tail_forecast[i], true, true);
 
-		err = network_open(omurl, OPEN_MODE_READ, OPEN_TRANS_NONE);
-		sprintf(msgbuf, "forecast open %d", i + 1);
-		handle_err(msgbuf);
+		sprintf(msgbuf, "forecast %d", i + 1);
+		om_open_parse(msgbuf);
 
 		progress_step();
-
-		err = network_json_parse(omurl);
-		sprintf(msgbuf, "forecast parse %d", i + 1);
-		handle_err(msgbuf);
-
 		progress_step();
 
 		set_forecast(fc, i+1);

@@ -15,12 +15,27 @@ void get_location(LOCATION *loc)
 {
 	char buf[LINE_LEN];
 	char message[LINE_LEN];
+	int t;
 
-	err = network_open(ip_url, OPEN_MODE_READ, OPEN_TRANS_NONE);
-	handle_err("ip-api open");
-
-	err = network_json_parse(ip_url);
-	handle_err("ip-api parse");
+	for (t = 0; t < 3; t++)
+	{
+		err = network_open(ip_url, OPEN_MODE_READ, OPEN_TRANS_NONE);
+		if (err == 0)
+		{
+			err = network_json_parse(ip_url);
+			if (err == 0)
+				break;
+			network_close(ip_url);
+			if (t == 2)
+				handle_err("ip-api parse");
+		}
+		else
+		{
+			network_close(ip_url);
+			if (t == 2)
+				handle_err("ip-api open");
+		}
+	}
 
 	memset(buf, 0, LINE_LEN);
 
