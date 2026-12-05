@@ -50,15 +50,21 @@ char *io_get_next_string(char *start, char *result, int max_size)
     if ((*end == '\0') || (*end == '\n'))
         return NULL;
 
+    // A CR ends the value: keys saved while io_json_query sent QUERY twice
+    // hold "Corinth\rCorinth". What is cut is skipped, not read as the
+    // next field.
     while (! ((*end == '|') || (*end == '\n') || (*end == '\0')))
     {
-        if (i >= max_size-1)
-            break;
+        if (*end == '\r')
+            i = max_size;
 
-        *result = *end;
-        result++;
+        if (i < max_size-1)
+        {
+            *result = *end;
+            result++;
+            i++;
+        }
         end++;
-        i++;
     }
     *result = '\0';
     
@@ -225,11 +231,16 @@ int io_json_open(char *url)
  * waits out all its retries: about 100 s under adamcore (FujiNet Go Adam).
  * Set the query and read only if STATUS has bytes waiting. That covers a
  * missing key, an HTTP error page and a failed parse.
+ *
+ * Read it here, not with network_json_query, which sends QUERY again:
+ * firmware between 10e7f561a and #2549 (FujiNet Go Adam) adds each result
+ * to the last, and every value came out as "11.4\r11.4".
  */
 int io_json_query(char *element, char *data, int max_buffer_size)
 {
     uint16_t bw;
     uint8_t c, err;
+    int16_t n;
 
     response[0] = '\0';
     *data = '\0';
@@ -240,8 +251,14 @@ int io_json_query(char *element, char *data, int max_buffer_size)
     if (network_status(net, &bw, &c, &err) != FN_ERR_OK || !bw)
         return 2; // could not find the element
 
-    if (network_json_query(net, element, (char *)response) <= 0)
+    if (bw > sizeof(response) - 1)
+        bw = sizeof(response) - 1;
+
+    n = network_read(net, response, bw);
+    if (n <= 0)
         return 2;
+
+    network_json_strip_newlines((char *)response, n);
 
     strncpy2(data, (char *)response, max_buffer_size);
 

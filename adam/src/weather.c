@@ -565,9 +565,9 @@ static  FUJI_TIME adjust_time;
         weather_time(sunrise_txt, sunrise, timezone_offset);
         weather_time(sunset_txt,   sunset, timezone_offset);
 
-        sprintf(wind_txt, "%s %s", wind_speed, wind_dir);
+        snprintf(wind_txt, sizeof(wind_txt), "%s %s", wind_speed, wind_dir);
 
-        sprintf(loc, "%s, %s %s", locData.city, locData.region_code, locData.country_code);
+        snprintf(loc, sizeof(loc), "%s, %s %s", locData.city, locData.region_code, locData.country_code);
 
         screen_colors(dt, timezone_offset, &fg, &bg, &dayNight);
 

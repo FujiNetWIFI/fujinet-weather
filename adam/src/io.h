@@ -16,8 +16,8 @@
 
 #define DISPLAY_DEBUG 1
 
-/* An AdamNet read is a whole packet, up to 1024 bytes, and fujinet-lib's
-   JSON query NUL-terminates after it. */
+/* An AdamNet read is a whole packet, up to 1024 bytes, and io_json_query
+   NUL-terminates after it. */
 extern unsigned char response[1025];
 
 typedef struct
