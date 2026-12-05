@@ -24,7 +24,6 @@
 #ifdef USE_METEO
 
 #define ME_API "api.open-meteo.com"
-#define TMZ_API "api.geotimezone.com"
 
 #else
 

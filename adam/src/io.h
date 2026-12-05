@@ -77,6 +77,14 @@ Returns
  int io_json_open(char *url);
 
 /*
+io_json_use
+- Send the following io_json_query and io_json_close calls to another
+  channel, e.g. "N2:" while "N1:" stays open. io_json_open picks the
+  channel of its url.
+*/
+ void io_json_use(char *devicespec);
+
+/*
 io_json_query 
 - After performing a io_json_open, request the json element
 
@@ -117,6 +125,13 @@ Parameters
 
 */
  void io_decimals(char *number, int decimals);
+
+/*
+io_coord
+- Copy a latitude or longitude, cut to 4 decimals (about 10 m), to keep
+  URLs short: FujiNet keeps only 256 bytes of one.
+*/
+ void io_coord(char *dst, char *src, int size);
 
 /*
 io_appkey_read / io_appkey_write

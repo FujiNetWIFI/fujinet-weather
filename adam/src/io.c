@@ -19,8 +19,10 @@
 #include "utils.h"
 #include "weather.h"
 
-/* The one network channel; fujinet-lib takes only the unit from it. */
-#define NET "N:"
+/* The channel io_json_query and io_json_close use: the unit of the last
+   io_json_open, or the one io_json_use picked. fujinet-lib takes only the
+   unit from it. */
+static char net[] = "N1:";
 
 unsigned char response[1025];
 
@@ -194,17 +196,24 @@ bool time_reached(FUJI_TIME *wait_until)
 /*** JSON ****/
 
 
+void io_json_use(char *devicespec)
+{
+    net[1] = '0' + network_unit(devicespec);
+}
+
 int io_json_open(char *url)
 {
+    io_json_use(url);
+
     if (network_open(url, OPEN_MODE_HTTP_GET, OPEN_TRANS_NONE) != FN_ERR_OK)
     {
-        network_close(NET);
+        network_close(net);
         return 1; // could not open
     }
 
     if (network_json_parse(url) != FN_ERR_OK)
     {
-        network_close(NET);
+        network_close(net);
         return 3; // could not parse
     }
 
@@ -225,13 +234,13 @@ int io_json_query(char *element, char *data, int max_buffer_size)
     response[0] = '\0';
     *data = '\0';
 
-    if (!NETCALL_D(NETCMD_QUERY, network_unit(NET), element, strlen(element)))
+    if (!NETCALL_D(NETCMD_QUERY, network_unit(net), element, strlen(element)))
         return 1; // did not ack query command
 
-    if (network_status(NET, &bw, &c, &err) != FN_ERR_OK || !bw)
+    if (network_status(net, &bw, &c, &err) != FN_ERR_OK || !bw)
         return 2; // could not find the element
 
-    if (network_json_query(NET, element, (char *)response) <= 0)
+    if (network_json_query(net, element, (char *)response) <= 0)
         return 2;
 
     strncpy2(data, (char *)response, max_buffer_size);
@@ -241,7 +250,7 @@ int io_json_query(char *element, char *data, int max_buffer_size)
 
 int io_json_close(void)
 {
-    network_close(NET);
+    network_close(net);
     return 0;
 }
 
@@ -263,6 +272,12 @@ bool io_appkey_write(unsigned char key, const char *buf)
 {
     fuji_set_appkey_details(APPKEY_CREATOR_ID, APPKEY_APP_ID, DEFAULT);
     return fuji_write_appkey(key, strlen(buf), (uint8_t *)buf);
+}
+
+void io_coord(char *dst, char *src, int size)
+{
+    strncpy2(dst, src, size);
+    io_decimals(dst, 4);
 }
 
 void io_decimals(char *d, int decimals)

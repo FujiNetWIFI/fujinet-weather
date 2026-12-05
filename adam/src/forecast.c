@@ -32,7 +32,6 @@ extern bool forceRefresh;
 
 extern OptionsData optData;
 extern Location locData;
-extern char timezone[48];
 extern long timezone_offset;;
 extern unsigned long dt;
 
@@ -53,37 +52,50 @@ Returns
 
 #ifdef USE_METEO
 
-// https://api.open-meteo.com/v1/forecast?latitude=46.2618&longitude=-63.6726&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timeformat=unixtime&forecast_days=16
-// https://api.open-meteo.com/v1/forecast?latitude=46.2618&longitude=-63.6726&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant&timeformat=unixtime&forecast_days=16&timezone=AST
-
 bool forecast_open(void) // METEO
 {
-    Timestamp ts;
     char url[MAX_URL];
-    char units[80];
+    char lat[13], lon[13];
+    bool imperial = optData.units == IMPERIAL;
 
-    get_timezone_from_position(timezone, sizeof(timezone), locData.latitude, locData.longitude);
+    io_coord(lat, locData.latitude, sizeof(lat));
+    io_coord(lon, locData.longitude, sizeof(lon));
 
-    if (optData.units == METRIC) 
-      strncpy2(units, "", sizeof(units));
-    else
-      strncpy2(units, "temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&", sizeof(units));
-
+    // FujiNet keeps only 256 bytes of a URL, so the days come in two parts,
+    // both open at once: N1: has the times, weather codes, temperatures and
+    // wind directions, N2: the rain and wind speeds.
     snprintf(url, sizeof(url),
-             "N:HTTP://" ME_API "//v1//forecast?"
+             "N1:HTTP://" ME_API "/v1/forecast?"
              "latitude=%s&"
              "longitude=%s&"
-             "daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_direction_10m_dominant&"
-             "%s"
              "timeformat=unixtime&"
-             "forecast_days=16&"
-             "timezone=%s",
-             locData.latitude, locData.longitude, units, timezone);
+             "timezone=auto&"
+             "forecast_days=8&"
+             "%s"
+             "daily=weather_code,temperature_2m_max,temperature_2m_min,wind_direction_10m_dominant",
+             lat, lon, imperial ? "temperature_unit=fahrenheit&" : "");
 
-    if (io_json_open(url) == 0)
-        return false;
-    else
+    if (io_json_open(url))
         return true;
+
+    snprintf(url, sizeof(url),
+             "N2:HTTP://" ME_API "/v1/forecast?"
+             "latitude=%s&"
+             "longitude=%s&"
+             "timezone=auto&"
+             "forecast_days=8&"
+             "%s"
+             "daily=precipitation_probability_max,precipitation_sum,wind_speed_10m_max",
+             lat, lon, imperial ? "wind_speed_unit=mph&precipitation_unit=inch&" : "");
+
+    if (io_json_open(url))
+    {
+        io_json_use("N1:");
+        io_json_close();
+        return true;
+    }
+
+    return false;
 }
 
 #else
@@ -116,6 +128,11 @@ bool forecast_open(void) // OPEN_WEATHER
 
 bool forecast_close(void)
 {
+#ifdef USE_METEO
+    io_json_use("N2:");
+    io_json_close();
+    io_json_use("N1:");
+#endif
     io_json_close();
 
     return true;
@@ -135,6 +152,7 @@ void forecast_parse(unsigned char i, ForecastData *f) // METEO
     char postfix[20];
     char json_part[30];
     char wmo[10];
+    char dir[8];
     long forecast_time;
     /*
     {
@@ -169,6 +187,7 @@ void forecast_parse(unsigned char i, ForecastData *f) // METEO
     }
     */
 
+    io_json_use("N1:");
     io_json_query("/utc_offset_seconds", json_part, sizeof(json_part));
     timezone_offset = atol(json_part);
 
@@ -209,14 +228,15 @@ void forecast_parse(unsigned char i, ForecastData *f) // METEO
     //io_json_query(request, f->pressure, sizeof(f->pressure));
     strncpy2(f->pressure, "", sizeof(f->pressure));
 
+    snprintf(request, sizeof(request), "%swind_direction_10m_dominant%s", prefix, postfix);
+    io_json_query(request, dir, sizeof(dir));
+
+    io_json_use("N2:");
     snprintf(request, sizeof(request), "%swind_speed_10m_max%s", prefix, postfix);
     io_json_query(request, json_part, sizeof(json_part));
     io_decimals(json_part, optData.maxPrecision);
     snprintf(f->wind, sizeof(f->wind), "WIND:%s%s ", json_part, optData.units == IMPERIAL ? "mph" : "kph");
-
-    snprintf(request, sizeof(request), "%swind_direction_10m_dominant%s", prefix, postfix);
-    io_json_query(request, json_part, sizeof(json_part));
-    strcat(f->wind, degToDirection(atoi(json_part)));
+    strcat(f->wind, degToDirection(atoi(dir)));
 
     snprintf(request, sizeof(request), "%sprecipitation_probability_max%s", prefix, postfix);
     io_json_query(request, json_part, sizeof(json_part));

@@ -104,32 +104,6 @@ Returns
 #ifdef USE_METEO
 
 
-bool get_timezone_from_position(char *tm, size_t tm_size, char *latitude, char *longitude)
-{
-    unsigned char tmp[128];
-    bool success = true;
-
-    snprintf(url, sizeof(url), "N:HTTPS://" TMZ_API "//public/timezone?latitude=%s&longitude=%s", latitude, longitude);
-
-    if (io_json_open(url))
-    {
-        return false;
-    }
-
-    if (io_json_query("/iana_timezone", tmp, sizeof(tmp)))
-    {
-        success = false;
-        strncpy2(tm, "EST", tm_size);
-    } else
-        strncpy2(tm, tmp, tm_size);
-
-    io_json_close();
-
-
-
-    return success;
-}
-
 bool weather_parse(void) // METEO
 {
     bool success = true;
@@ -139,43 +113,27 @@ bool weather_parse(void) // METEO
     unsigned char tmp[128];
     unsigned char units[10];
     char *p;
+    char lat[13], lon[13];
+    bool imperial = optData.units == IMPERIAL;
 
+    io_coord(lat, locData.latitude, sizeof(lat));
+    io_coord(lon, locData.longitude, sizeof(lon));
 
-    get_timezone_from_position(timezone, sizeof(timezone), locData.latitude, locData.longitude);
-
-    if (optData.units == IMPERIAL)
-        strncpy2(tmp, "temperature_unit=fahrenheit&wind_speed_unit=mph&", sizeof(tmp));
-    else
-        strcpy(tmp, "");
-
-    // F
-    // https://api.open-meteo.com/v1/forecast?latitude=46.2618&longitude=-63.6726&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m&hourly=dew_point_2m,visibility&daily=sunrise,sunset&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timeformat=unixtime&timezone=Pacific%2FAuckland&forecast_days=3&forecast_hours=1
-    // C
-    // https://api.open-meteo.com/v1/forecast?"
-    // latitude=46.2618&
-    // longitude=-63.6726&
-    // current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m&
-    // hourly=dew_point_2m,visibility&"
-    // daily=sunrise,sunset&
-    // timeformat=unixtime&
-    // timezone=Pacific%2FAuckland&
-    // forecast_days=3&forecast_hours=1
-
+    // FujiNet keeps only 256 bytes of a URL, so the data comes in two
+    // requests. The first has the time zone, times, temperatures, pressure
+    // and weather code.
     snprintf(
         url, sizeof(url),
-        "N:https://" ME_API "/v1//forecast?"
+        "N:HTTPS://" ME_API "/v1/forecast?"
         "latitude=%s&"
         "longitude=%s&"
-        "current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m&"
-        "hourly=dew_point_2m,visibility&"
-        "daily=sunrise,sunset&"
         "timeformat=unixtime&"
+        "timezone=auto&"
+        "forecast_days=1&"
         "%s"
-        "forecast_days=1&"
-        "timezone=%s&"
-        "forecast_days=1&"
-        "forecast_hours=1",
-        locData.latitude, locData.longitude, tmp, timezone);
+        "current=temperature_2m,apparent_temperature,weather_code,pressure_msl&"
+        "daily=sunrise,sunset",
+        lat, lon, imperial ? "temperature_unit=fahrenheit&" : "");
 
     if (io_json_open(url))
     {
@@ -306,6 +264,41 @@ bool weather_parse(void) // METEO
     snprintf(pressure, sizeof(pressure), "%s %s", tmp, units);
 
 
+    if (io_json_query("/current/weather_code", tmp, sizeof(tmp)))
+    {
+        success = false;
+        strncpy2(tmp, "1", sizeof(tmp));
+    }
+    get_description(tmp, description);
+
+    icon = get_sprite(tmp);
+
+    if (io_json_query("/timezone_abbreviation", tmp, sizeof(tmp)))
+    {
+        success = false;
+        strncpy2(tmp, failure, sizeof(tmp));
+    }
+    strncpy2(timezone, tmp, sizeof(timezone));
+
+    io_json_close();
+
+    // The second has humidity, clouds, dew point, visibility and wind.
+    snprintf(
+        url, sizeof(url),
+        "N:HTTPS://" ME_API "/v1/forecast?"
+        "latitude=%s&"
+        "longitude=%s&"
+        "forecast_hours=1&"
+        "%s"
+        "current=relative_humidity_2m,cloud_cover,wind_speed_10m,wind_direction_10m&"
+        "hourly=dew_point_2m,visibility",
+        lat, lon, imperial ? "temperature_unit=fahrenheit&wind_speed_unit=mph&" : "");
+
+    if (io_json_open(url))
+    {
+        return false;
+    }
+
     if (io_json_query("/current/relative_humidity_2m", tmp, sizeof(tmp)))
     {
         success = false;
@@ -333,7 +326,8 @@ bool weather_parse(void) // METEO
         success = false;
         strncpy2(tmp, "0", sizeof(tmp));
     }
-    snprintf(visibility, sizeof(visibility), "%d %s", atoi(tmp) / 1000, optData.units == IMPERIAL ? "mi" : "km");
+    // open-meteo gives meters, whatever the units
+    snprintf(visibility, sizeof(visibility), "%ld %s", atol(tmp) / (imperial ? 1609L : 1000L), imperial ? "mi" : "km");
 
     if (io_json_query("/current/wind_speed_10m", tmp, sizeof(tmp)))
     {
@@ -358,14 +352,6 @@ bool weather_parse(void) // METEO
     snprintf(description, sizeof(description), "%s", strupr(tmp));
 */
 
-    if (io_json_query("/current/weather_code", tmp, sizeof(tmp)))
-    {
-        success = false;
-        strncpy2(tmp, "1", sizeof(tmp));
-    }
-    get_description(tmp, description);
-
-    icon = get_sprite(tmp);
 
 
     // Close connection
@@ -501,7 +487,8 @@ bool weather_parse(void) // OPEN_WEATHER
         success = false;
         strncpy2(tmp, "0", sizeof(tmp));
     }
-    snprintf(visibility, sizeof(visibility), "%d %s", atoi(tmp) / 1000, optData.units == IMPERIAL ? "mi" : "km");
+    // open-meteo gives meters, whatever the units
+    snprintf(visibility, sizeof(visibility), "%ld %s", atol(tmp) / (imperial ? 1609L : 1000L), imperial ? "mi" : "km");
 
 
     if (io_json_query("/current/wind_speed", tmp, sizeof(tmp)))
