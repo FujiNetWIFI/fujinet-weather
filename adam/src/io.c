@@ -8,167 +8,21 @@
  */
 
 #include <stdbool.h>
-#include <eos.h>
 #include <string.h>
 #include <conio.h>
+#include <fujinet-network.h>
+#include <fujinet-fuji.h>
+#include <fujinet-clock.h>
 #include "constants.h"
 #include "io.h"
 #include "ftime.h"
 #include "utils.h"
 #include "weather.h"
 
+/* The one network channel; fujinet-lib takes only the unit from it. */
+#define NET "N:"
 
-
-#ifdef NO_FUJI
-
-char dummy[1024];
-
-//#define VERBOSE
-unsigned char FAKE_eos_write_character_device(unsigned char dev, void *buf, unsigned short len)
-{
-    FUJI_CMD *fc = (FUJI_CMD *) buf;
-    FUJI_JSON_QUERY *jq = (FUJI_JSON_QUERY *)buf;
-    FUJI_TIME *ft = (FUJI_TIME *) dummy;
-    FUJI_SET_CHANNEL *sc = (FUJI_SET_CHANNEL *)buf;
-static bool firstTime = true;
-static FUJI_TIME current;
-static FUJI_TIME adjust;
-
-    if ((dev == FUJI_DEV) || (dev == NET_DEV))
-    {
-#ifdef VERBOSE
-        cprintf("write ");
-#endif
-        switch(dev)
-        {
-            case FUJI_DEV:
-#ifdef VERBOSE
-     cprintf("FUJI ");
-#endif
-                switch (fc->cmd)
-                {
-                    case 0xD2:
-#ifdef VERBOSE
-                        cprintf("Get Time");
-#endif
-                        if (firstTime)
-                        {
-                            firstTime = false;
-                            
-                            current.century = 20;
-                            current.year = 24;
-                            current.month = 6;
-                            current.day = 29;
-                            current.hour = 20;
-                            current.minute = 50;
-                            current.second = 00;
-
-                            memset(&adjust, 0, sizeof(adjust));
-                            adjust.second = 1;
-                        } else
-                        {
-                            add_time(current, current, &adjust);
-                        }
-                        memcpy(dummy, &current, sizeof(FUJI_TIME));
-
-                        break;
-                    case 0xDB:
-#ifdef VERBOSE
-                        cprintf("Close App Key");
-#endif
-                        break;
-                    case 0xDC:
-#ifdef VERBOSE
-                        cprintf("Open App Key");
-#endif
-                        break;
-                    case 0xDD:
-#ifdef VERBOSE
-                        cprintf("Read App Key");
-#endif
-                        break;
-                    case 0xDE:
-#ifdef VERBOSE
-                        cprintf("Write App Key");
-#endif
-                        break;
-                    default:
-                        cprintf("Unknown %02x\n", fc->cmd);
-                        csleep(DEBUG_DELAY);
-                }
-                break;
-
-            case NET_DEV:
-#ifdef VERBOSE
-                cprintf("NET  ");
-#endif
-                switch(fc->cmd)
-                {
-                    case 0xFC:
-#ifdef VERBOSE
-                        cprintf("Set Channel Mode ");
-                        if (sc->mode == 0)
-                            cprintf("PROTOCOL");
-                        else
-                            cprintf("JSON");
-                        csleep(DEBUG_DELAY);
-#endif
-                        break;
-                    case 'O':
-#ifdef VERBOSE
-                        cprintf("Open %s", fc->url);
-                        csleep(DEBUG_DELAY);
-#endif
-                        break;
-                    case 'C':
-#ifdef VERBOSE
-                        cprintf("Close");
-                        csleep(DEBUG_DELAY);
-#endif
-                        break;
-                    case 'P':
-#ifdef VERBOSE
-                        cprintf("Parse JSON");
-                        csleep(DEBUG_DELAY);
-#endif
-                        break;
-                    case 'Q':
-#ifdef VERBOSE
-                        cprintf("Query JSON '%s' \n", jq->query);
-                        csleep(DEBUG_DELAY);
-#endif
-                        break;
-                }
-                break;
-            default:
-                break; 
-        } // switch dev
-#ifdef VERBOSE
-        cprintf("\n");
-#endif
-        
-        return ACK;
-    } else
-        eos_write_character_device(dev, buf, len);
-}
-
-unsigned char FAKE_eos_read_character_device(unsigned char dev, void *buf, unsigned short len)
-{
-    FUJI_CMD *fc = (FUJI_CMD *)buf;
-    FUJI_JSON_QUERY *jq = (FUJI_JSON_QUERY *)buf;
-
-    if ((dev == FUJI_DEV) || (dev == NET_DEV))
-    {        
-        memcpy(buf, dummy, sizeof(len));
-        return ACK;
-    } else
-        eos_read_character_device(dev, buf, len);
-
-}
-
-#endif
-
-unsigned char response[1024];
+unsigned char response[1025];
 
 char *strncpy2(char *dest, char *src, size_t dest_size)
 {
@@ -266,25 +120,14 @@ void debug_print(char *s)
 
 int io_time(FUJI_TIME *time)
 {
- FUJI_CMD oc;
+    // SIMPLE_BINARY is century, year, month, day, hour, minute, second;
+    // clock_get_time() NUL-terminates it, so it needs a byte more.
+    uint8_t buf[sizeof(FUJI_TIME) + 1];
 
-    unsigned char r = 0;
-
-    oc.cmd = 0xD2; // Get Time
-
-    // request time
-    if (EOS_WRITE_CHARACTER_DEVICE(FUJI_DEV, (unsigned char *)oc, (unsigned short)sizeof(oc)) != ACK)
-    {
-        return 1; // could not open
-    }
-
-    r = EOS_READ_CHARACTER_DEVICE(FUJI_DEV, response, (unsigned short)sizeof(response));
-    if (r != ACK)
-    {
+    if (clock_get_time(buf, SIMPLE_BINARY))
         return 3; // did not get result
-    }
 
-    memcpy(time, response, sizeof(time));
+    memcpy(time, buf, sizeof(FUJI_TIME));
     return 0;
 }
 
@@ -353,70 +196,73 @@ bool time_reached(FUJI_TIME *wait_until)
 
 int io_json_open(char *url)
 {
-    FUJI_CMD oc;
-    FUJI_SET_CHANNEL scm;
-
-    oc.cmd = 'O';
-    oc.mode = 12;
-    oc.trans = 3;
-    strncpy2(oc.url,url,sizeof(oc.url));
-
-    scm.cmd = 0xFC;
-    scm.mode = CHANNEL_MODE_JSON;
-
-    // open url
-    if (EOS_WRITE_CHARACTER_DEVICE(NET_DEV, (unsigned char *)oc, sizeof(oc)) != ACK)
+    if (network_open(url, OPEN_MODE_HTTP_GET, OPEN_TRANS_NONE) != FN_ERR_OK)
     {
+        network_close(NET);
         return 1; // could not open
     }
-  
-    // set channel to json
-    if (EOS_WRITE_CHARACTER_DEVICE(NET_DEV, (unsigned char *)scm, sizeof(scm)) != ACK)
+
+    if (network_json_parse(url) != FN_ERR_OK)
     {
-        return 2;  // could not set to json mode
-    }
-  
-    // set json parsing mode
-    if (EOS_WRITE_CHARACTER_DEVICE(NET_DEV, "P", 1) != ACK)
-    {
-        return 3; // could not set to parsing mode
+        network_close(NET);
+        return 3; // could not parse
     }
 
     return 0;
 }
 
- int io_json_query(char *element, char *data, int max_buffer_size)
+/*
+ * FujiNet sends nothing for an empty result, so fujinet-lib's read of one
+ * waits out all its retries: about 100 s under adamcore (FujiNet Go Adam).
+ * Set the query and read only if STATUS has bytes waiting. That covers a
+ * missing key, an HTTP error page and a failed parse.
+ */
+int io_json_query(char *element, char *data, int max_buffer_size)
 {
-    FUJI_JSON_QUERY qcm;
-    unsigned char r = 0;
+    uint16_t bw;
+    uint8_t c, err;
 
-    // zero out the response buffer
-    memset(response, 0, sizeof(response));
+    response[0] = '\0';
+    *data = '\0';
 
-    qcm.cmd = 'Q';
-    strncpy2(qcm.query, element, sizeof(qcm.query));
-    r = EOS_WRITE_CHARACTER_DEVICE(NET_DEV, (unsigned char *)qcm, sizeof(qcm));
-    if (r != ACK)
-    {
+    if (!NETCALL_D(NETCMD_QUERY, network_unit(NET), element, strlen(element)))
         return 1; // did not ack query command
-    }
 
-    r = EOS_READ_CHARACTER_DEVICE(NET_DEV, response, sizeof(response));
-    if (r != ACK)
-    {
-        return 2; // did not get result
-    }
+    if (network_status(NET, &bw, &c, &err) != FN_ERR_OK || !bw)
+        return 2; // could not find the element
 
-    response[max_buffer_size-1] = '\0';
-    memcpy(data, response, max_buffer_size);
+    if (network_json_query(NET, element, (char *)response) <= 0)
+        return 2;
+
+    strncpy2(data, (char *)response, max_buffer_size);
 
     return 0;
 }
 
 int io_json_close(void)
 {
-    EOS_WRITE_CHARACTER_DEVICE(NET_DEV, "C", 1);
+    network_close(NET);
     return 0;
+}
+
+/*** APP KEYS ****/
+
+unsigned short io_appkey_read(unsigned char key, char *buf)
+{
+    uint16_t len = 0;
+
+    fuji_set_appkey_details(APPKEY_CREATOR_ID, APPKEY_APP_ID, DEFAULT);
+    if (!fuji_read_appkey(key, &len, (uint8_t *)buf) || len > MAX_APPKEY_LEN)
+        len = 0;
+
+    buf[len] = '\0';
+    return len;
+}
+
+bool io_appkey_write(unsigned char key, const char *buf)
+{
+    fuji_set_appkey_details(APPKEY_CREATOR_ID, APPKEY_APP_ID, DEFAULT);
+    return fuji_write_appkey(key, strlen(buf), (uint8_t *)buf);
 }
 
 void io_decimals(char *d, int decimals)

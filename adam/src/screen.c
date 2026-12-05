@@ -25,7 +25,6 @@ char tmp[192]; // Temporary for screen formatting
 
 unsigned short screen_icon_counter;
 extern unsigned char forecast_offset;
-extern unsigned char response[1024];
 
 extern OptionsData optData;
 extern Location locData;

@@ -30,7 +30,7 @@ Weather application for FujiNet on Atari, ADAM, Apple II, C64, CoCo, MS-DOS, PMD
 
 ### MS-DOS
 - Open Watcom 2
-- `./make-exp msdos` (builds against fujinet-lib-experimental, which has the RS-232 support)
+- `make msdos`
 
 ### PMD 85
 - z88dk (see ADAM)

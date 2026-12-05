@@ -9,9 +9,8 @@
  */
 #include <stdbool.h>
 #include <string.h>
-#include <eos.h>
-#include <string.h>
 #include <conio.h>
+#include <fujinet-const.h>
 #include "constants.h"
 #include "location.h"
 #include "options.h"
@@ -74,35 +73,22 @@ bool location_load(Location *l)
 {
     int num_found = 0;
     bool ret = false;
-    FUJI_APP ak;
     char *p;
-    char temp[MAX_CITY_SIZE];
 
-    ak.cmd = 0xDD;
-    ak.creator = APPKEY_CREATOR_ID;
-    ak.app = APPKEY_APP_ID;
-    ak.key = APPKEY_LOCATION_KEY;
-
-    EOS_WRITE_CHARACTER_DEVICE(FUJI_DEV, ak, sizeof(ak));
-    if (EOS_READ_CHARACTER_DEVICE(FUJI_DEV, response, sizeof(response)) == ACK)
+    if (io_appkey_read(APPKEY_LOCATION_KEY, response))
     {
-        DCB *dcb = eos_find_dcb(FUJI_DEV);
-
-        if (dcb->len != 1)
+        p = io_get_next_string(response, l->version, sizeof(l->version));
+        if (strncmp(l->version, LOCATION_VERSION, sizeof(l->version)) == 0)
         {
-            p = io_get_next_string(response, l->version, sizeof(l->version));
-            if (strncmp(l->version, LOCATION_VERSION, sizeof(l->version)) == 0)
-            {
-                p = io_get_next_string(p, l->city, sizeof(l->city));
-                p = io_get_next_string(p, l->region_code, sizeof(l->region_code));
-                p = io_get_next_string(p, l->country_code, sizeof(l->country_code));
-                p = io_get_next_string(p, l->latitude, sizeof(l->latitude));
-                p = io_get_next_string(p, l->longitude, sizeof(l->longitude));
-                p = io_get_next_bool(p, &l->forceIPLocation);
-                p = io_get_next_bool(p, &l->forceManualLocation);
-                p = io_get_next_bool(p, &l->locationFound);
-                ret = (p != NULL);
-            }
+            p = io_get_next_string(p, l->city, sizeof(l->city));
+            p = io_get_next_string(p, l->region_code, sizeof(l->region_code));
+            p = io_get_next_string(p, l->country_code, sizeof(l->country_code));
+            p = io_get_next_string(p, l->latitude, sizeof(l->latitude));
+            p = io_get_next_string(p, l->longitude, sizeof(l->longitude));
+            p = io_get_next_bool(p, &l->forceIPLocation);
+            p = io_get_next_bool(p, &l->forceManualLocation);
+            p = io_get_next_bool(p, &l->locationFound);
+            ret = (p != NULL);
         }
     }
 
@@ -111,34 +97,36 @@ bool location_load(Location *l)
 
 bool location_save(Location *l)
 {
-    bool ret;
-    FUJI_APP_DATA ak;
+    char city[MAX_CITY_SIZE];
+    int city_len;
 
     screen_location_saving();
 
-    ak.cmd = 0xDE;
-    ak.creator = APPKEY_CREATOR_ID;
-    ak.app = APPKEY_APP_ID;
-    ak.key = APPKEY_LOCATION_KEY;
-
     strncpy2(l->version, LOCATION_VERSION, sizeof(l->version));
-    // use | as the data delimitor
 
-    snprintf(response, sizeof(response),"%s|%s|%s|%s|%s|%s|%d|%s|%d\n",
-        l->version, 
-        l->city, 
-        l->region_code, 
-        l->country_code,
-        l->latitude, 
-        l->longitude, 
-        (int) l->forceIPLocation,
-        (int) l->forceManualLocation, 
-        (int) l->locationFound);
+    // use | as the data delimitor. FujiNet keeps only MAX_APPKEY_LEN
+    // bytes of a key, so shorten the city, which is only shown, to fit.
+    strncpy2(city, l->city, sizeof(city));
+    city_len = strlen(city);
+    for (;;)
+    {
+        snprintf(response, sizeof(response),"%s|%s|%s|%s|%s|%s|%d|%d|%d\n",
+            l->version,
+            city,
+            l->region_code,
+            l->country_code,
+            l->latitude,
+            l->longitude,
+            (int) l->forceIPLocation,
+            (int) l->forceManualLocation,
+            (int) l->locationFound);
 
-    strncpy2(ak.data, response, sizeof(ak.data));
-    ret = (EOS_WRITE_CHARACTER_DEVICE(FUJI_DEV, ak, sizeof(ak)) == ACK);
+        if (strlen(response) <= MAX_APPKEY_LEN || city_len == 0)
+            break;
+        city[--city_len] = '\0';
+    }
 
-    return ret;
+    return io_appkey_write(APPKEY_LOCATION_KEY, response);
 }
 
 

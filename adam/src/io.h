@@ -14,27 +14,11 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-// This allows me to run this on an emulator
-
-#ifdef NO_FUJI
-
-#define EOS_WRITE_CHARACTER_DEVICE FAKE_eos_write_character_device
-#define EOS_READ_CHARACTER_DEVICE  FAKE_eos_read_character_device
-unsigned char FAKE_eos_write_character_device(unsigned char dev, void *buf, unsigned short len);
-unsigned char FAKE_eos_read_character_device(unsigned char dev, void *buf, unsigned short len);
-
-#else
-
-#define EOS_WRITE_CHARACTER_DEVICE eos_write_character_device
-#define EOS_READ_CHARACTER_DEVICE  eos_read_character_device
-
-#endif
-
-
-
 #define DISPLAY_DEBUG 1
 
-extern unsigned char response[1024];
+/* An AdamNet read is a whole packet, up to 1024 bytes, and fujinet-lib's
+   JSON query NUL-terminates after it. */
+extern unsigned char response[1025];
 
 typedef struct
 {
@@ -46,45 +30,6 @@ typedef struct
          minute,            // Minute
          second;            // Second
 } FUJI_TIME;
-
-typedef struct
-{
-    unsigned char cmd;
-    unsigned short mode;
-    unsigned char trans;
-    unsigned char url[MAX_URL];
-} FUJI_CMD;
-
-typedef struct 
-{
-  unsigned char cmd;
-           char mode
-} FUJI_SET_CHANNEL;
-
-
-typedef struct 
-{
-  unsigned char cmd;
-  char query[MAX_QUERY];
-} FUJI_JSON_QUERY;
-
-
-typedef struct
-{
-    unsigned char cmd;
-    unsigned short creator;
-    unsigned char app;
-    unsigned char key;
-} FUJI_APP;
-
- typedef struct
-{
-    unsigned char cmd;
-    unsigned short creator;
-    unsigned char app;
-    unsigned char key;
-    char data[MAX_APP_DATA];
-} FUJI_APP_DATA;
 
 char *strncpy2(char *dest, char *src, size_t size);
 void print_time(FUJI_TIME *ft);
@@ -117,8 +62,9 @@ bool time_reached(FUJI_TIME *wait_until);
 
 /*
 io_json_open 
-- This function will open the website, switch to json mode and prepare for parsing
+- This function will open the website and have FujiNet parse it as json
   After calling this function you may use io_json_query
+  On failure the channel is closed again.
 
 Parameters
   url: website to request the json information
@@ -126,8 +72,7 @@ Parameters
 Returns
     0: Success
     1: Could not open website
-    2: Could not switch to json mode
-    3: Could not set parsing mode
+    3: Could not parse the json
 */
  int io_json_open(char *url);
 
@@ -172,6 +117,18 @@ Parameters
 
 */
  void io_decimals(char *number, int decimals);
+
+/*
+io_appkey_read / io_appkey_write
+- Read or write one of this program's app keys (APPKEY_CREATOR_ID,
+  APPKEY_APP_ID). FujiNet keeps at most MAX_APPKEY_LEN bytes of a key.
+
+io_appkey_read puts the key in buf, NUL terminated (buf holds at least
+MAX_APPKEY_LEN + 1 bytes), and returns its length: 0 if there is none.
+io_appkey_write returns true if the key was written.
+*/
+ unsigned short io_appkey_read(unsigned char key, char *buf);
+ bool io_appkey_write(unsigned char key, const char *buf);
  void debug_print(char *s);
  char *io_get_next_string(char *start, char *result, int max_size);
  char *io_get_next_int(char *start, int *result);

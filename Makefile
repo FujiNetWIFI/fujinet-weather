@@ -5,6 +5,7 @@ PLATFORMS += apple2
 PLATFORMS += atari-pas
 PLATFORMS += c64
 PLATFORMS += coco
+PLATFORMS += msdos
 PLATFORMS += pmd85
 #PLATFORMS += vic20
 
@@ -27,7 +28,7 @@ SRC_DIRS = %PLATFORM%/src %PLATFORM%
 # - a URL to a git repo
 # - empty which will use whatever is the latest
 # - undefined, no fujinet-lib will be used
-FUJINET_LIB = 4.10.0
+FUJINET_LIB = 5.1.1
 
 # HIRESTXT_LIB can be
 # - a version number such as 0.5.0.2

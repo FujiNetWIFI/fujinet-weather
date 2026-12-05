@@ -7,16 +7,12 @@
 #ifndef CONSTANTS_H
 #define CONSTANTS_H
 
-//#define NO_FUJI
-
 #define CLIENT_VERSION "1.1"
 
 #define USE_METEO
 
 #define MAX_URL      (512)
 #define DEBUG_DELAY  (0)
-#define MAX_APP_DATA (128)
-#define MAX_QUERY    (128)
 
 #define APPKEY_CREATOR_ID   0xb0c1
 #define APPKEY_APP_ID       0x1
@@ -39,13 +35,6 @@
 
 #define IP_API "api.ipstack.com"
 #define LIQ_API "locationiq.com"
-
-#define NET_DEV  0x09
-#define FUJI_DEV 0x0F
-#define CHANNEL_MODE_JSON 0x01
-#define ACK 0x80
-
-#define READ_WRITE 12
 
 #ifndef USE_METEO
 

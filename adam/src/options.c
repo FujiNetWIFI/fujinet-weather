@@ -8,7 +8,6 @@
  *
  */
 #include <stdbool.h>
-#include <eos.h>
 #include <conio.h>
 #include <string.h>
 #include <stdbool.h>
@@ -34,37 +33,22 @@ bool options_load(OptionsData *o)
 {
     int num_found = 0;
     bool ret = false;
-    FUJI_APP ak;
-    char temp[MAX_FORECAST];
     char *p;
     int units;
 
-    ak.cmd = 0xDD;
-    ak.creator = APPKEY_CREATOR_ID;
-    ak.app = APPKEY_APP_ID;
-    ak.key = APPKEY_CONFIG_KEY;
-
-    EOS_WRITE_CHARACTER_DEVICE(FUJI_DEV, ak, sizeof(ak));
-    if (EOS_READ_CHARACTER_DEVICE(FUJI_DEV, response, sizeof(response)) == ACK)
+    if (io_appkey_read(APPKEY_CONFIG_KEY, response))
     {
-        DCB *dcb = eos_find_dcb(FUJI_DEV);
-        if (dcb != NULL)
+        p = io_get_next_string(response, o->version, sizeof(o->version));
+
+        if (strncmp(o->version, OPTIONS_VERSION, sizeof(o->version)) == 0)
         {
-            if (dcb->len != 1)
-            {
-                p = io_get_next_string(response, o->version, sizeof(o->version));
-                
-                if (strncmp(o->version, OPTIONS_VERSION, sizeof(o->version)) == 0)
-                {
-                    p = io_get_next_long(p, &o->refreshIntervalMinutes);
-                    p = io_get_next_int(p, &units);
-                    o->units = units;
-                    p = io_get_next_bool(p, &o->showRegion);
-                    p = io_get_next_string(p, o->theme, sizeof(o->theme));
-                    p = io_get_next_int(p, &o->maxPrecision);
-                    ret = (p != NULL);
-                }
-            }
+            p = io_get_next_long(p, &o->refreshIntervalMinutes);
+            p = io_get_next_int(p, &units);
+            o->units = units;
+            p = io_get_next_bool(p, &o->showRegion);
+            p = io_get_next_string(p, o->theme, sizeof(o->theme));
+            p = io_get_next_int(p, &o->maxPrecision);
+            ret = (p != NULL);
         }
     }
 
@@ -73,15 +57,7 @@ bool options_load(OptionsData *o)
 
 bool options_save(OptionsData *o)
 {
-    bool ret;
-    FUJI_APP_DATA ak;
-
     screen_options_saving();
-
-    ak.cmd = 0xDE;
-    ak.creator = APPKEY_CREATOR_ID;
-    ak.app = APPKEY_APP_ID;
-    ak.key = APPKEY_CONFIG_KEY;
 
     strncpy2(o->version, OPTIONS_VERSION, sizeof(o->version));
 
@@ -93,10 +69,7 @@ bool options_save(OptionsData *o)
         o->theme,
         o->maxPrecision);
 
-    strncpy2(ak.data, response, sizeof(ak.data));
-    ret = (EOS_WRITE_CHARACTER_DEVICE(FUJI_DEV, ak, sizeof(ak)) == ACK);
-
-    return ret;
+    return io_appkey_write(APPKEY_CONFIG_KEY, response);
 }
 
 
