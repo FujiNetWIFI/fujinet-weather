@@ -1,0 +1,13 @@
+; M2 quit: Q (and, after D boots the disk again in the rig, ESC) back to
+; the ROM's D/C/W/M prompt with the boot mode set to CONFIG
+wait "Refresh in" 120
+sleep 1
+type Q
+wait "D/C/W/M" 15
+dump
+type D
+wait "Refresh in" 120
+sleep 1
+key ESC 0.2
+wait "D/C/W/M" 15
+dump

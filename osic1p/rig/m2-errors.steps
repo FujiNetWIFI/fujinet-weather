@@ -1,0 +1,28 @@
+; M2 errors (fakeom --fail 2:403 --fail 7:429 --fail 8:503 --fail 9:html):
+; refused at start, then each failure keeps the last weather on screen
+wait "refused" 120
+sleep 1
+dump
+shot @/e403.ppm
+type R
+wait "Refresh in" 60
+sleep 1
+dump
+type R
+wait "too busy" 60
+sleep 1
+dump
+shot @/e429.ppm
+type R
+wait "server down" 60
+sleep 1
+dump
+type R
+wait "bad reply" 60
+sleep 1
+dump
+shot @/ehtml.ppm
+type R
+wait "Refresh in" 60
+sleep 1
+dump

@@ -1,0 +1,41 @@
+; Live (LIVE=1, the release disk, KEYS: a refresh every minute): the
+; FujiNet's own place, both pages, a place typed in, units, then five
+; minutes of refreshes
+wait "Refresh in" 120
+sleep 1
+dump
+shot @/live-now.ppm
+type F
+sleep 3
+shot @/live-days1.ppm
+type N
+sleep 3
+dump
+shot @/live-days2.ppm
+type W
+sleep 2
+type L
+sleep 1
+type SYDNEY\r
+wait "Sydney" 60
+wait "Refresh in" 60
+sleep 1
+dump
+shot @/live-sydney.ppm
+type U
+sleep 2
+wait "Refresh in" 60
+sleep 1
+dump
+shot @/live-units.ppm
+sleep 65
+dump
+sleep 65
+dump
+sleep 65
+dump
+sleep 65
+dump
+sleep 65
+dump
+shot @/live-end.ppm

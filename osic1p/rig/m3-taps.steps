@@ -1,0 +1,30 @@
+; M3 taps: keys typed back to back while screens are drawn and while the
+; weather is fetched; each must be seen (the rig's taps last 50 ms)
+wait "Refresh in" 120
+sleep 1
+type F
+type N
+sleep 3
+dump
+type B
+type W
+sleep 3
+dump
+type F
+type N
+type B
+type N
+sleep 4
+dump
+type W
+sleep 2
+wait "Refresh in" 10
+type R
+sleep 0.5
+type F
+wait "/2" 60
+sleep 1
+dump
+type W
+sleep 2
+dump

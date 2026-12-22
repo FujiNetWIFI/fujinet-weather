@@ -1,5 +1,5 @@
 # fujinet-weather
-Weather application for FujiNet on Atari, ADAM, Apple II, C64, CoCo, MS-DOS, PMD 85, Amiga and VIC-20.
+Weather application for FujiNet on Atari, ADAM, Apple II, C64, CoCo, MS-DOS, OSI Challenger 1P, PMD 85, Amiga and VIC-20.
 
 # Building
 
@@ -31,6 +31,25 @@ Weather application for FujiNet on Atari, ADAM, Apple II, C64, CoCo, MS-DOS, PMD
 ### MS-DOS
 - Open Watcom 2
 - `make msdos`
+
+### OSI Challenger 1P
+- cc65, and a fujinet-lib checkout with the `osic1p` target (`FNLIB_OSI`,
+  default `~/Workspace/fnlib-osic1p`): it builds on the host and is not in
+  `make all`.
+- `make osic1p-dist` makes `r2r/osic1p/weather.65d`: both screen layouts
+  (24x24 and 48x12) on one disk; its boot track loads the one CONFIG is set
+  to. It needs the FujiNet card's RAM.
+- Keys: F the 8-day forecast (N and B its pages, W back), R refresh, U metric
+  or imperial, L a place (RETURN alone: where the FujiNet is), Q or ESC back
+  to CONFIG (card firmware with FujiNetWIFI/fujinet-firmware#2839).
+- The place and the units are kept in app keys as the Adam keeps them
+  (creator $B0C1); the weather refreshes every 15 minutes.
+- The pictures: `osic1p/tools/mkicons_osi.py` makes `osic1p/src/icons.c`
+  (Pillow and the character ROM; the build uses the committed file).
+- Testing: `osic1p/rig/rig.sh` runs a disk in FujiNet Go OSI's headless
+  runner against `osic1p/rig/fakeom.py` (a disk built with
+  `WX_DEFS=-DWX_FAKE osic1p/tools/build.sh fake`) or the real servers
+  (`LIVE=1`); `osic1p/rig/sheets.sh` makes contact sheets of every screen.
 
 ### PMD 85
 - z88dk (see ADAM)

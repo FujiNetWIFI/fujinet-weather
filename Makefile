@@ -90,6 +90,32 @@ pmd85-bitmap:
 
 atari: atari-pas
 
+# OSI Challenger 1P with the FujiNet card: cc65 and the card's FujiBus pipe
+# (osic1p/). Not in PLATFORMS: fujinet-lib main has no osic1p target yet,
+# so FUJINET_LIB is a checkout that has it (FNLIB_OSI), and it builds on the
+# host. One source, two programs: OSI_LAYOUT is the screen the program draws
+# for, 24 (the stock 24x24) or 48 (48x12), r2r/osic1p/weather.bin for one.
+# osic1p-dist builds both and packs them with the boot track into
+# r2r/osic1p/weather.65d (osic1p/tools/build.sh). The program loads at $1000;
+# its data sits below it, in LOWBSS (osic1p/src/weather.cfg).
+#   make PLATFORMS=osic1p OSI_LAYOUT=48 osic1p
+#   make osic1p-dist
+OSI_LAYOUT ?= 24
+FNLIB_OSI ?= $(HOME)/Workspace/fnlib-osic1p
+ifeq ($(PLATFORM),osic1p)
+  FUJINET_LIB = $(FNLIB_OSI)
+endif
+CFLAGS_EXTRA_OSIC1P = -Os -DOSI_LAYOUT=$(OSI_LAYOUT) $(WX_DEFS)
+LDFLAGS_EXTRA_OSIC1P = -C osic1p/src/weather.cfg --start-addr 0x1000 \
+                       -m $(CURDIR)/build/weather-osic1p-$(OSI_LAYOUT).map
+EXECUTABLE_EXTRA_DEPS_OSIC1P = osic1p/src/weather.cfg
+OSIOBJ = build/osic1p/osic1p/src
+$(OSIOBJ)/wx.o $(OSIOBJ)/net.o: CFLAGS += --bss-name LOWBSS
+
+.PHONY: osic1p-dist
+osic1p-dist:
+	FNLIB_OSI=$(FNLIB_OSI) WX_DEFS='$(WX_DEFS)' osic1p/tools/build.sh
+
 include mekkogx/toplevel-rules.mk
 
 # If you need to add extra platform-specific steps, do it below:

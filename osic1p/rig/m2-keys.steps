@@ -1,0 +1,13 @@
+; M2 saved keys (KEYS: Zurich typed in before, metric, a refresh every
+; minute): no ip-api, Zurich in metric, a refresh after a minute; U saves
+; imperial
+wait "Zurich, CH" 120
+wait "Refresh in" 60
+sleep 1
+dump
+sleep 75
+dump
+type U
+wait "mph" 60
+sleep 1
+dump

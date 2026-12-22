@@ -1,0 +1,9 @@
+; M2 no network (NOSERVER=1): nothing answers
+wait "no network" 120
+sleep 1
+dump
+shot @/nonet.ppm
+type R
+sleep 5
+wait "no network" 60
+dump

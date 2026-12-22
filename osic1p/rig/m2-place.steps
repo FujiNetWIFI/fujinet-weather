@@ -1,0 +1,32 @@
+; M2 places (fakeom --noplace): ip-api can't place the FujiNet; a place
+; typed in, one that isn't there, RUB OUT, ESC
+wait "Place unknown" 120
+sleep 1
+dump
+shot @/noplace.ppm
+type L
+sleep 1
+type ATLANTIS\r
+wait "No such place" 60
+sleep 1
+dump
+type L
+sleep 1
+type SPRINGFIELDX
+sleep 1
+key "RUB OUT" 0.2
+sleep 1
+dump
+type \r
+wait "Springfield, US" 60
+wait "Refresh in" 60
+sleep 1
+dump
+type L
+sleep 1
+type ZUR
+sleep 1
+key ESC 0.2
+sleep 2
+dump
+shot @/place.ppm

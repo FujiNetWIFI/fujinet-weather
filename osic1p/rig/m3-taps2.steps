@@ -1,0 +1,18 @@
+; M3 taps, logged: F N back to back, then F, 0.2 s, N (key_log shows what came)
+wait "Refresh in" 120
+sleep 1
+type F
+type N
+sleep 3
+dump
+peek @_key_count@ 1
+peek @_key_log@ 16
+type W
+sleep 3
+type F
+sleep 0.2
+type N
+sleep 3
+dump
+peek @_key_count@ 1
+peek @_key_log@ 16

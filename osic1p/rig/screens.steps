@@ -1,0 +1,17 @@
+; The weather, then both forecast pages: a dump and a shot of each
+wait "Refresh in" 120
+sleep 1
+dump
+shot @/now.ppm
+type F
+sleep 2
+dump
+shot @/days1.ppm
+type N
+sleep 2
+dump
+shot @/days2.ppm
+type W
+sleep 2
+wait "Refresh in" 10
+dump

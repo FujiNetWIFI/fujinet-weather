@@ -1,0 +1,12 @@
+; M3: how long a refresh takes and the longest gap between keyboard scans
+; in it (WX_FAKE builds: fetch_ms, fetch_gap)
+wait "Refresh in" 120
+sleep 1
+peek @_fetch_ms@ 4
+
+type R
+sleep 1
+wait "Refresh in" 60
+sleep 1
+peek @_fetch_ms@ 4
+

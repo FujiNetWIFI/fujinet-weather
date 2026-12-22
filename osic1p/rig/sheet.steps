@@ -1,0 +1,69 @@
+; Checkpoint pictures (fakeom): the weather for each of fakeom's nine codes
+; (R steps to the next), both forecast pages, and two places typed in.
+wait "Refresh in" 120
+sleep 1
+shot @/now1.ppm
+type R
+wait "Refresh in" 60
+sleep 1
+shot @/now2.ppm
+type R
+wait "Refresh in" 60
+sleep 1
+shot @/now3.ppm
+type R
+wait "Refresh in" 60
+sleep 1
+shot @/now4.ppm
+type R
+wait "Refresh in" 60
+sleep 1
+shot @/now5.ppm
+type R
+wait "Refresh in" 60
+sleep 1
+shot @/now6.ppm
+type R
+wait "Refresh in" 60
+sleep 1
+shot @/now7.ppm
+type R
+wait "Refresh in" 60
+sleep 1
+shot @/now8.ppm
+type R
+wait "Refresh in" 60
+sleep 1
+shot @/now9.ppm
+type F
+sleep 2
+shot @/days1.ppm
+type N
+sleep 2
+shot @/days2.ppm
+type W
+sleep 1
+type L
+sleep 1
+type ZURICH
+sleep 1
+shot @/ask.ppm
+type \r
+wait "Zurich" 60
+wait "Refresh in" 60
+sleep 1
+shot @/zurich.ppm
+dump
+type L
+sleep 1
+type LLANFAIR\r
+wait "Llanfair" 60
+wait "Refresh in" 60
+sleep 1
+shot @/llanfair.ppm
+dump
+type U
+wait "km/h" 60
+sleep 1
+shot @/metric.ppm
+dump

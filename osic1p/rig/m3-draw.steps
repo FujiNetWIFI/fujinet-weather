@@ -1,0 +1,11 @@
+; M3: how long each screen takes to draw, and the longest gap between
+; keyboard scans while it does (WX_FAKE builds: draw_ms, draw_gap)
+wait "Refresh in" 120
+sleep 1
+peek @_draw_ms@ 4
+type F
+sleep 3
+peek @_draw_ms@ 4
+type N
+sleep 3
+peek @_draw_ms@ 4
