@@ -11,9 +11,9 @@ REPO=$(cd "$HERE/../.." && pwd)
 OUT=$(realpath -m "${1:-$REPO/build/osic1p/checkpoint}")
 cd "$REPO"
 WX_DEFS=-DWX_FAKE osic1p/tools/build.sh fake
-python3 osic1p/tools/mkicons_osi.py > /dev/null
+python3 osic1p/tools/mkart_osi.py > /dev/null
 mkdir -p "$OUT"
-cp build/osic1p/icons-24.png build/osic1p/icons-48.png "$OUT/"
+cp build/osic1p/art/big-24-colour.png build/osic1p/art/big-48-colour.png "$OUT/"
 for p in 0 1 2 3; do
     DISK=build/osic1p/fake.65d PREFS=$p SECS=400 "$HERE/rig.sh" "$OUT/run$p" "$HERE/sheet.steps" \
         > "$OUT/run$p.log" 2>&1 &

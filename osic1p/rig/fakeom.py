@@ -7,8 +7,9 @@ namespace; a WX_DEFS=-DWX_FAKE build asks http://127.0.0.1:8099/).
               [--cc CC] [--fail N:WHAT ...] [--noplace]
 
 The weather: each request for "now" takes the next of --codes (default
-every kind: 0 1 2 3 61 80 95 71 45), with a temperature that goes with it
-(from 103.5F down to -12.3F); the eight days carry codes 0 1 2 3 45 61 80
+every kind: 0 1 2 3 61 80 95 71 45, then 0n 1n 2n: an "n" is the night,
+is_day 0), with a temperature that goes with it (from 103.5F down to
+-12.3F); the eight days carry codes 0 1 2 3 45 61 80
 95 in turn (the second page has the other kinds). Units follow the query
 (temperature_unit, wind_speed_unit, precipitation_unit), as open-meteo's.
 
@@ -66,12 +67,13 @@ def weather(query):
         fields = query["current"][0].split(",")
         if "weather_code" in fields:
             State.now += 1
-        code = State.codes[(State.now - 1) % len(State.codes)]
-        temp_f = TEMPS_F.get(code, 50.0)
+        code, is_day = State.codes[(State.now - 1) % len(State.codes)]
+        temp_f = TEMPS_F.get(code, 50.0) - (0 if is_day else 30.0)
         vals = {"temperature_2m": temp(temp_f), "apparent_temperature": temp(temp_f - 3.4),
                 "relative_humidity_2m": 64, "dew_point_2m": temp(temp_f - 12.5), "weather_code": code,
                 "cloud_cover": 75, "pressure_msl": 1013.2, "surface_pressure": 990.0,
-                "wind_speed_10m": speed(23.6), "wind_direction_10m": 293, "visibility": 16090.00}
+                "wind_speed_10m": speed(23.6), "wind_direction_10m": 293, "visibility": 16090.00,
+                "is_day": is_day}
         out["current_units"] = {"time": "iso8601", "interval": "seconds"}
         out["current"] = {"time": "2026-12-22T15:00", "interval": 900}
         for field in fields:
@@ -156,7 +158,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--port", type=int, default=8099)
     parser.add_argument("--log")
-    parser.add_argument("--codes", default="0,1,2,3,61,80,95,71,45")
+    parser.add_argument("--codes", default="0,1,2,3,61,80,95,71,45,0n,1n,2n")
     parser.add_argument("--city", default="Springfield")
     parser.add_argument("--cc", default="US")
     parser.add_argument("--fail", action="append", default=[])
@@ -164,7 +166,7 @@ def main():
     parser.add_argument("--page2", action="store_true", help="the days' second page: the other kinds")
     args = parser.parse_args()
     State.args = args
-    State.codes = [int(item) for item in args.codes.split(",")]
+    State.codes = [(int(item.rstrip("n")), 0 if item.endswith("n") else 1) for item in args.codes.split(",")]
     for field in args.fail:
         num, what = field.split(":")
         State.fails[int(num)] = what

@@ -2,17 +2,21 @@
  * disp.c -- Weather's screens on the Challenger 1P: the weather now and the
  * eight days, in the build's layout (osi.h's OSI_LAYOUT).
  *
- *   24 x 24   now: date, place, the picture and the big temperature, the
- *             details one a row, sunrise and sunset, status, keys.
+ *   24 x 24   now: the place on a bar, the time, the picture with the big
+ *             temperature, the sky and the feel beside it, then the
+ *             details in three groups, status, two rows of keys.
  *             days: four a page, a 4 x 4 picture and four rows each.
- *   48 x 12   now: place and date, the picture with the main values beside
- *             it in two columns, visibility and the sun, status, keys.
+ *   48 x 12   now: the place and time on a bar, the picture, the big
+ *             temperature and the sky, four details beside them and five
+ *             below, status, keys.
  *             days: four a page in 12-column blocks.
  *
  * Text is white on black (the 630's colour 0); colour is for the pictures,
- * the divider and the keys' letters (inverted). Values are shown as the
- * servers send them, rounded: the temperatures to tenths, the wind and the
- * pressure to whole numbers. The ROM has no degree sign: "21.7F".
+ * the place's bar (dark on cyan), the keys' bar (black on white, each key
+ * white on black) and the progress bar. Values are shown as the servers
+ * send them, rounded: the temperatures to tenths, the wind and the
+ * pressure to whole numbers. The ROM has no degree sign: "21.7F" in text,
+ * a mark of its own in the big temperature.
  */
 
 #include <stdint.h>
@@ -24,16 +28,18 @@
 #include "scr.h"
 #include "wx.h"
 
-#define G_LINE      0x84        /* a line across the middle of the cell */
-#define C_LINE      C_CYAN
-#define C_KEY       C_INVERT    /* black on white: colour 0 inverted */
+#define C_BAR       (C_CYAN | C_INVERT)    /* the place's bar: dark on cyan */
+#define C_KEYBAR    C_INVERT    /* the keys' bar: black on white */
+#define C_LINE      C_CYAN      /* the progress bar */
 
 #if OSI_LAYOUT == 48
-#define STATUS_ROW  9
+#define STATUS_ROW  10
 #define KEYS_ROW    11
+#define KEY_GAP     2
 #else
 #define STATUS_ROW  21
 #define KEYS_ROW    22
+#define KEY_GAP     1
 #endif
 
 static char buf[49];
@@ -155,6 +161,7 @@ static char *seen(char *dst, const char *text)
         return strcpy(dst, "--");
     for (; *text >= '0' && *text <= '9'; ++text)
         metres = metres * 10 + (*text - '0');
+    osi_poll();                 /* (32-bit sums: ~20 ms in all) */
     tenths = (int16_t) (wx_units ? (metres * 10 + 804) / 1609 : (metres + 50) / 100);
     if (tenths >= 100)
         num(dst, (tenths + 5) / 10, 0);
@@ -284,9 +291,19 @@ static void picture(uint8_t xpos, uint8_t ypos, const uint8_t *ptr, uint8_t wid,
         }
 }
 
-static void divider(uint8_t ypos)
+/* The picture of the weather now: the moon's at night */
+static uint8_t now_picture(void)
 {
-    scr_fill(0, ypos, SCR_W, G_LINE, C_LINE);
+    uint8_t pic = kind(wx_now.code);
+
+    if (!wx_now.day && pic <= K_PARTLY)
+        pic += K_NIGHT;
+    return pic;
+}
+
+static void bar(uint8_t ypos, uint8_t colour)
+{
+    scr_fill(0, ypos, SCR_W, ' ', colour);
 }
 
 /* label at xpos, value ending at column right - 1 */
@@ -331,10 +348,18 @@ static char *when(char *dst)
     return dst;
 }
 
+/* The place on its bar, from column 1, at most wid characters */
+static void place_bar(uint8_t wid)
+{
+    bar(0, C_BAR);
+    scr_textn(1, 0, place(buf), C_BAR, wid);
+}
+
+/* A key on the keys' bar: its letter white on black, then its word */
 static uint8_t key(uint8_t xpos, uint8_t ypos, char chr, const char *label)
 {
-    scr_put(xpos, ypos, (uint8_t) chr, C_KEY);
-    return scr_text(xpos + 1, ypos, label, C_PLAIN) + 2;
+    scr_put(xpos, ypos, (uint8_t) chr, C_PLAIN);
+    return scr_text(xpos + 2, ypos, label, C_KEYBAR) + KEY_GAP;
 }
 
 void disp_keys(uint8_t days)
@@ -342,34 +367,34 @@ void disp_keys(uint8_t days)
     uint8_t xpos;
 
 #if OSI_LAYOUT == 48
-    scr_fill(0, KEYS_ROW, SCR_W, ' ', C_PLAIN);
-    xpos = 0;
+    bar(KEYS_ROW, C_KEYBAR);
     if (days) {
-        xpos = key(xpos, KEYS_ROW, 'N', " Next");
-        xpos = key(xpos, KEYS_ROW, 'B', " Back");
-        xpos = key(xpos, KEYS_ROW, 'W', " Weather");
-        xpos = key(xpos, KEYS_ROW, 'R', " Refresh");
+        xpos = key(1, KEYS_ROW, 'N', "Next");
+        xpos = key(xpos, KEYS_ROW, 'B', "Back");
+        xpos = key(xpos, KEYS_ROW, 'W', "Weather");
     } else {
-        xpos = key(xpos, KEYS_ROW, 'F', " Forecast");
-        xpos = key(xpos, KEYS_ROW, 'R', " Refresh");
-        xpos = key(xpos, KEYS_ROW, 'U', " Units");
-        xpos = key(xpos, KEYS_ROW, 'L', " Place");
+        xpos = key(1, KEYS_ROW, 'F', "Forecast");
     }
-    key(xpos, KEYS_ROW, 'Q', " Quit");
+    xpos = key(xpos, KEYS_ROW, 'R', "Refresh");
+    if (!days) {
+        xpos = key(xpos, KEYS_ROW, 'U', "Units");
+        xpos = key(xpos, KEYS_ROW, 'L', "Place");
+    }
+    key(xpos, KEYS_ROW, 'Q', "Quit");
 #else
-    scr_fill(0, KEYS_ROW, SCR_W, ' ', C_PLAIN);
-    scr_fill(0, KEYS_ROW + 1, SCR_W, ' ', C_PLAIN);
+    bar(KEYS_ROW, C_KEYBAR);
+    bar(KEYS_ROW + 1, C_KEYBAR);
     if (days) {
-        xpos = key(0, KEYS_ROW, 'N', " Next");
-        xpos = key(xpos, KEYS_ROW, 'B', " Back");
-        key(xpos, KEYS_ROW, 'W', " Now");
+        xpos = key(0, KEYS_ROW, 'N', "Next");
+        xpos = key(xpos, KEYS_ROW, 'B', "Back");
+        key(xpos, KEYS_ROW, 'W', "Now");
     } else {
-        xpos = key(0, KEYS_ROW, 'F', " Days");
-        xpos = key(xpos, KEYS_ROW, 'U', " Units");
-        key(xpos, KEYS_ROW, 'L', " Place");
+        xpos = key(0, KEYS_ROW, 'F', "Days");
+        xpos = key(xpos, KEYS_ROW, 'U', "Units");
+        key(xpos, KEYS_ROW, 'L', "Place");
     }
-    xpos = key(0, KEYS_ROW + 1, 'R', " Refresh");
-    key(xpos, KEYS_ROW + 1, 'Q', " Quit");
+    xpos = key(0, KEYS_ROW + 1, 'R', "Refresh");
+    key(xpos, KEYS_ROW + 1, 'Q', "Quit");
 #endif
 }
 
@@ -415,21 +440,19 @@ void disp_title(void)
 #if OSI_LAYOUT == 48
     picture(18, 2, icon_big[K_PARTLY], BIG_W, BIG_H);
     centre(7, "FujiNet Weather");
-    centre(8, "open-meteo.com  ip-api.com");
+    centre(9, "open-meteo.com  ip-api.com");
 #else
-    picture(9, 4, icon_big[K_PARTLY], BIG_W, BIG_H);
-    centre(14, "FujiNet Weather");
-    centre(16, "open-meteo.com");
-    centre(17, "ip-api.com");
+    picture(8, 4, icon_big[K_PARTLY], BIG_W, BIG_H);
+    centre(15, "FujiNet Weather");
+    centre(17, "open-meteo.com");
+    centre(18, "ip-api.com");
 #endif
 }
 
-#if OSI_LAYOUT != 48
-/* The temperature in the 2 x 3-cell digits at xpos, ypos; returns the column
-   after it */
-static uint8_t big_temp(uint8_t xpos, uint8_t ypos, const char *str)
+/* str in the big digits at xpos, ypos; returns the column after it */
+static uint8_t big_text(uint8_t xpos, uint8_t ypos, const char *str)
 {
-    static const char order[] = "0123456789-.";
+    static const char order[] = DIGIT_ORDER;
     const char *pos;
     uint8_t     dnum, wid, row, col, first;
 
@@ -440,60 +463,73 @@ static uint8_t big_temp(uint8_t xpos, uint8_t ypos, const char *str)
         dnum = (uint8_t) (pos - order);
         first = digit_at[dnum];
         wid = digit_w[dnum];
-        for (row = 0; row < 3; ++row)
+        for (row = 0; row < DIGIT_H; ++row)
             for (col = 0; col < wid; ++col)
                 scr_put(xpos + col, ypos + row, digit_glyphs[first + row * wid + col], C_PLAIN);
         xpos += wid;
     }
     return xpos;
 }
+
+/* The temperature now, big, its degree mark and unit after it */
+static void big_temp(uint8_t xpos, uint8_t ypos)
+{
+    char val[12];
+
+    if (wx_now.temp[0]) {
+        temp(val, wx_now.temp);
+        val[strlen(val) - 1] = 0;                   /* the unit, apart */
+    } else
+        strcpy(val, "--");
+    xpos = big_text(xpos, ypos, val);
+#if OSI_LAYOUT == 48
+    --xpos;                     /* the last one's gap: the mark goes there */
 #endif
+    xpos = big_text(xpos, ypos, "o");
+    scr_put(xpos, ypos, wx_units ? 'F' : 'C', C_PLAIN);
+}
 
 void disp_now(void)
 {
-    char    val[24];
+    char    val[32];
+#if OSI_LAYOUT == 48
     uint8_t xpos;
+#endif
 
     scr_clear();
 #if OSI_LAYOUT == 48
-    when(buf);
-    xpos = SCR_W - scr_width(buf);
-    scr_text(xpos, 0, buf, C_PLAIN);
-    scr_textn(0, 0, place(buf), C_PLAIN, xpos - 2);
-    divider(1);
-    picture(0, 2, icon_big[kind(wx_now.code)], BIG_W, BIG_H);
-    xpos = scr_text(13, 2, temp(val, wx_now.temp), C_PLAIN);
-    scr_text(xpos + 2, 2, describe(wx_now.code), C_PLAIN);
-    item(13, 3, "Feels like", temp(val, wx_now.feels), 30);
-    item(32, 3, "Dew point", temp(val, wx_now.dew), 48);
-    item(13, 4, "Wind", wind(val, wx_now.wind, wx_now.wdir), 30);
-    item(32, 4, "Humidity", strcat(whole(val, wx_now.hum), "%"), 48);
-    item(13, 5, "Pressure", strcat(whole(val, wx_now.press), " hPa"), 30);
-    item(32, 5, "Clouds", strcat(whole(val, wx_now.cloud), "%"), 48);
-    item(13, 7, "Visibility", seen(val, wx_now.vis), 30);
-    item(32, 7, "Sunrise", wx_now.rise[0] ? wx_now.rise : "--", 48);
-    item(32, 8, "Sunset", wx_now.set[0] ? wx_now.set : "--", 48);
+    when(val);
+    xpos = SCR_W - 1 - scr_width(val);
+    place_bar(xpos - 3);
+    scr_text(xpos, 0, val, C_BAR);
+    picture(0, 1, icon_big[now_picture()], BIG_W, BIG_H);
+    big_temp(13, 1);
+    scr_text(13, 4, describe(wx_now.code), C_PLAIN);
+    item(32, 1, "Feels", temp(val, wx_now.feels), 48);
+    item(32, 2, "Wind", wind(val, wx_now.wind, wx_now.wdir), 48);
+    item(32, 3, "Humidity", strcat(whole(val, wx_now.hum), "%"), 48);
+    item(32, 4, "Dew point", temp(val, wx_now.dew), 48);
+    item(0, 6, "Pressure", strcat(whole(val, wx_now.press), " hPa"), 17);
+    item(0, 7, "Visibility", seen(val, wx_now.vis), 17);
+    item(19, 6, "Clouds", strcat(whole(val, wx_now.cloud), "%"), 31);
+    item(33, 6, "Sunrise", wx_now.rise[0] ? wx_now.rise : "--", 48);
+    item(33, 7, "Sunset", wx_now.set[0] ? wx_now.set : "--", 48);
 #else
-    centre(0, when(buf));
-    centre(1, place(buf));
-    divider(2);
-    picture(0, 3, icon_big[kind(wx_now.code)], BIG_W, BIG_H);
-    temp(val, wx_now.temp);
-    val[strlen(val) - 1] = 0;                       /* the unit, apart */
-    xpos = big_temp(8, 4, val);
-    scr_text(xpos, 4, wx_units ? "F" : "C", C_PLAIN);
+    place_bar(SCR_W - 1);
+    scr_text(0, 1, when(buf), C_PLAIN);
+    picture(0, 2, icon_big[now_picture()], BIG_W, BIG_H);
+    big_temp(8, 3);
     scr_text(8, 8, describe(wx_now.code), C_PLAIN);
     strcpy(buf, "Feels ");
-    strcat(buf, temp(val, wx_now.feels));
-    scr_text(8, 9, buf, C_PLAIN);
-    item(1, 12, "Wind", wind(val, wx_now.wind, wx_now.wdir), 23);
-    item(1, 13, "Humidity", strcat(whole(val, wx_now.hum), "%"), 23);
-    item(1, 14, "Dew point", temp(val, wx_now.dew), 23);
+    scr_text(8, 9, strcat(buf, temp(val, wx_now.feels)), C_PLAIN);
+    item(1, 11, "Wind", wind(val, wx_now.wind, wx_now.wdir), 23);
+    item(1, 12, "Humidity", strcat(whole(val, wx_now.hum), "%"), 23);
+    item(1, 13, "Dew point", temp(val, wx_now.dew), 23);
     item(1, 15, "Pressure", strcat(whole(val, wx_now.press), " hPa"), 23);
     item(1, 16, "Clouds", strcat(whole(val, wx_now.cloud), "%"), 23);
     item(1, 17, "Visibility", seen(val, wx_now.vis), 23);
-    item(1, 18, "Sunrise", wx_now.rise[0] ? wx_now.rise : "--", 23);
-    item(1, 19, "Sunset", wx_now.set[0] ? wx_now.set : "--", 23);
+    item(1, 19, "Sunrise", wx_now.rise[0] ? wx_now.rise : "--", 23);
+    item(1, 20, "Sunset", wx_now.set[0] ? wx_now.set : "--", 23);
 #endif
     disp_keys(0);
 }
@@ -511,47 +547,49 @@ void disp_days(uint8_t page)
 
     scr_clear();
 #if OSI_LAYOUT == 48
-    scr_textn(0, 0, place(buf), C_PLAIN, SCR_W - 20);
+    place_bar(SCR_W - 22);
     strcpy(buf, "8-day forecast ");
     buf[15] = (char) ('1' + page);
     strcpy(buf + 16, "/2");
-    scr_text(SCR_W - scr_width(buf), 0, buf, C_PLAIN);
-    divider(1);
+    scr_text(SCR_W - 1 - scr_width(buf), 0, buf, C_BAR);
     for (idx = 0; idx < 4; ++idx) {
         dnum = page * 4 + idx;
         day_p = &wx_days[dnum];
-        xpos = idx * 12;
-        scr_text(xpos, 2, day(val, day_p->date), C_PLAIN);
-        picture(xpos + 1, 3, icon_small[kind(day_p->code)], SMALL_W, SMALL_H);
-        item(xpos, 6, "Hi", temp(val, day_p->high), xpos + 11);
-        item(xpos, 7, "Lo", temp(val, day_p->low), xpos + 11);
-        item(xpos, 8, "Rain", rain(val, day_p->rain), xpos + 11);
-        scr_text(xpos, 9, wind(val, day_p->wind, day_p->wdir), C_PLAIN);
+        xpos = idx * 12 + 1;
+        osi_poll();
+        scr_text(xpos, 1, day(val, day_p->date), C_PLAIN);
+        picture(xpos, 2, icon_small[kind(day_p->code)], SMALL_W, SMALL_H);
+        strcpy(buf, "Hi ");
+        scr_text(xpos, 5, strcat(buf, temp(val, day_p->high)), C_PLAIN);
+        strcpy(buf, "Lo ");
+        scr_text(xpos, 6, strcat(buf, temp(val, day_p->low)), C_PLAIN);
+        strcpy(buf, "Rain ");
+        scr_text(xpos, 7, strcat(buf, rain(val, day_p->rain)), C_PLAIN);
+        scr_text(xpos, 8, wind(val, day_p->wind, day_p->wdir), C_PLAIN);
         strcpy(buf, "UV ");
-        scr_text(xpos, 10, strcat(buf, whole(val, day_p->uv_max)), C_PLAIN);
+        scr_text(xpos, 9, strcat(buf, whole(val, day_p->uv_max)), C_PLAIN);
     }
 #else
-    scr_textn(0, 0, place(buf), C_PLAIN, SCR_W - 4);
-    buf[0] = (char) ('1' + page);
-    strcpy(buf + 1, "/2");
-    scr_text(SCR_W - 3, 0, buf, C_PLAIN);
-    divider(1);
+    place_bar(SCR_W - 1);
+    scr_text(0, 1, "8-day forecast", C_PLAIN);
+    val[0] = (char) ('1' + page);
+    strcpy(val + 1, "/2");
+    scr_text(SCR_W - 3, 1, val, C_PLAIN);
     for (idx = 0; idx < 4; ++idx) {
         dnum = page * 4 + idx;
         day_p = &wx_days[dnum];
         ypos = 2 + idx * 5;
+        osi_poll();
         picture(0, ypos, icon_small[kind(day_p->code)], SMALL_W, SMALL_H);
         scr_text(5, ypos, day(val, day_p->date), C_PLAIN);
         strcpy(buf, "Hi ");
-        strcat(buf, temp(val, day_p->high));
-        strcat(buf, " Lo ");
-        strcat(buf, temp(val, day_p->low));
-        scr_text(5, ypos + 1, buf, C_PLAIN);
+        scr_text(5, ypos + 1, strcat(buf, temp(val, day_p->high)), C_PLAIN);
+        strcpy(buf, "Lo ");
+        scr_text(15, ypos + 1, strcat(buf, temp(val, day_p->low)), C_PLAIN);
         strcpy(buf, "Rain ");
-        strcat(buf, rain(val, day_p->rain));
-        strcat(buf, " UV ");
-        strcat(buf, whole(val, day_p->uv_max));
-        scr_text(5, ypos + 2, buf, C_PLAIN);
+        scr_text(5, ypos + 2, strcat(buf, rain(val, day_p->rain)), C_PLAIN);
+        strcpy(buf, "UV ");
+        scr_text(18, ypos + 2, strcat(buf, whole(val, day_p->uv_max)), C_PLAIN);
         strcpy(buf, "Wind ");
         scr_text(5, ypos + 3, strcat(buf, wind(val, day_p->wind, day_p->wdir)), C_PLAIN);
     }

@@ -1,0 +1,1028 @@
+# weather.art -- Weather's pictures for the Challenger 1P, placed by hand
+# (osic1p/tools/mkart_osi.py makes osic1p/src/icons.c and the sheets).
+#
+# Each kind has one thing no other kind has: the sun alone; the sun and a
+# small cloud; a cloud in front of the sun; two clouds; the sun, a cloud
+# and rain; a grey cloud and rain; a grey cloud and a bolt; a cloud and
+# snow; fog's bars. At night the moon stands in for the sun.
+#
+# Colour (the 630): a coloured cell is all colour, bright and dim, so the
+# colour stays inside a shape: the sun's disc (its corners dim), the grey
+# inside a storm cloud. Everything else is white on black, and a picture
+# reads the same without the 630.
+#
+# Glyphs used (chgsup2): 80-87 a line on one row, 88-8F on one column, 94
+# a bar across the middle, 95 down the middle, A1 solid, B0 B1 B2 AF
+# triangles, BD BE diagonals, CA a short steep stroke, CB-CE corners, DC-DF
+# round corners, 2A '*'.
+
+# ---------------------------------------------------------------- 24 x 24
+
+size big 24 7 9
+size small 24 4 4
+
+# The sun: a disc and eight rays
+part sun 24 7 9
+ .. .. .. .. .. .. ..
+ .. .. .. 95 .. .. ..
+ .. BE .. .. .. BD ..
+ .. .. B0y A1y B2y .. ..
+ 80 .. A1y A1y A1y .. 80
+ 87 .. A1y A1y A1y .. 87
+ .. .. B1y A1y AFy .. ..
+ .. BD .. .. .. BE ..
+ .. .. .. 95 .. .. ..
+
+# The sun behind a cloud: its top half (the cloud's top row hides the rest)
+part halfsun 24 5 4
+ .. .. 95 .. ..
+ BE .. .. .. BD
+ .. B0y A1y B2y ..
+ 87 A1y A1y A1y 87
+
+# The moon: a crescent
+part moon 24 4 6
+ .. B0 A1 B2
+ B0 A1 AF ..
+ A1 A1 .. ..
+ A1 A1 .. ..
+ B1 A1 B2 ..
+ .. B1 A1 AF
+
+# A cloud, its inside black (it hides what is behind it)
+part cloud 24 7 4
+ .. .. .. DD 83 DE ..
+ .. DD 83 CE __ CB DE
+ DD CE __ __ __ __ 8B
+ DC 84 84 84 84 84 DF
+
+# The same in front of the half sun: its top row black right across
+part cloudfront 24 7 4
+ __ __ __ DD 83 DE ..
+ .. DD 83 CE __ CB DE
+ DD CE __ __ __ __ 8B
+ DC 84 84 84 84 84 DF
+
+# A storm cloud: grey inside
+part storm 24 7 4
+ .. .. .. DD 83 DE ..
+ .. DD 83 CE 20w CB DE
+ DD CE 20w 20w 20w 20w 8B
+ DC 84 84 84 84 84 DF
+
+part smallcloud 24 5 3
+ .. .. DD 83 DE
+ DD 83 CE __ 8B
+ DC 84 84 84 DF
+
+part backcloud 24 5 3
+ .. DD 83 DE ..
+ DD CE __ CB DE
+ DC 84 84 84 DF
+
+part rain 24 7 2
+ .. CA .. CA .. CA ..
+ CA .. CA .. CA .. ..
+
+part showers 24 5 2
+ .. CA .. CA ..
+ CA .. CA .. ..
+
+part bolt 24 3 3
+ .. B0 AF
+ .. B0 AF
+ .. CA ..
+
+part snow 24 7 2
+ .. 2A .. 2A .. 2A ..
+ 2A .. 2A .. 2A .. ..
+
+pic big 24 clear
++ sun 0 0
+
+pic big 24 mainly
++ sun -1 -1
++ smallcloud 2 5
+
+pic big 24 partly
++ halfsun 0 1
++ cloudfront 0 5
+
+pic big 24 cloudy
++ backcloud 2 1
++ cloud 0 3
+
+pic big 24 showers
++ halfsun 0 0
++ cloudfront 0 4
++ showers 1 8
+
+pic big 24 rain
++ storm 0 2
++ rain 0 6
+
+part stormrain 24 7 2
+ .. CA .. .. .. .. CA
+ CA .. .. .. .. CA ..
+
+pic big 24 thunder
++ storm 0 2
++ stormrain 0 6
++ bolt 2 6
+
+pic big 24 snow
++ cloud 0 2
++ snow 0 6
+
+pic big 24 fog
+ .. .. .. .. .. .. ..
+ 94 94 94 94 94 .. ..
+ .. .. .. .. .. .. ..
+ .. .. 94 94 94 94 94
+ .. .. .. .. .. .. ..
+ .. 94 94 94 94 94 ..
+ .. .. .. .. .. .. ..
+ 94 94 94 94 .. .. ..
+ .. .. .. .. .. .. ..
+
+pic big 24 clear-night
++ moon 1 2
+ .. .. .. .. .. .. ..
+ .. .. .. .. .. 2B ..
+ .. .. .. .. .. .. ..
+ .. .. .. .. .. .. ..
+ .. .. .. .. .. .. 2B
+ .. .. .. .. .. .. ..
+ .. .. .. .. .. .. ..
+ .. .. .. .. .. .. ..
+ .. .. .. .. .. .. ..
+
+pic big 24 mainly-night
++ moon 0 0
++ smallcloud 2 5
+ .. .. .. .. .. .. ..
+ .. .. .. .. .. 2B ..
+ .. .. .. .. .. .. ..
+ .. .. .. .. .. .. 2B
+ .. .. .. .. .. .. ..
+ .. .. .. .. .. .. ..
+ .. .. .. .. .. .. ..
+ .. .. .. .. .. .. ..
+ .. .. .. .. .. .. ..
+
+pic big 24 partly-night
++ moon 1 0
++ cloud 0 5
+ .. .. .. .. .. .. ..
+ .. .. .. .. .. .. 2B
+ .. .. .. .. .. .. ..
+ .. .. .. .. .. .. ..
+ .. .. .. .. .. .. ..
+ .. .. .. .. .. .. ..
+ .. .. .. .. .. .. ..
+ .. .. .. .. .. .. ..
+ .. .. .. .. .. .. ..
+
+# The forecast's: the one thing each
+
+# A small sun: its disc one round glyph
+part mini 24 3 3
+ BE 95 BD
+ 94 E8y 94
+ BD 95 BE
+
+part tiny 24 4 3
+ .. DD 83 DE
+ DD CE __ 8B
+ DC 84 84 DF
+
+part tiny3 24 3 3
+ .. DD DE
+ DD CE 8B
+ DC 84 DF
+
+pic small 24 clear
+ BE 8F 88 BD
+ 80 B0y B2y 80
+ 87 B1y AFy 87
+ BD 8F 88 BE
+
+pic small 24 mainly
++ mini 0 0
++ tiny3 1 1
+
+pic small 24 partly
++ mini 1 -1
++ tiny 0 1
+
+pic small 24 cloudy
++ tiny 0 1
+
+pic small 24 showers
++ mini 0 0
+ .. .. .. ..
+ .. .. .. CA
+ .. .. .. ..
+ CA .. CA ..
+
+pic small 24 rain
+ .. CA .. CA
+ CA .. CA ..
+ .. CA .. CA
+ CA .. CA ..
+
+pic small 24 thunder
+ .. .. B0 AF
+ .. .. B0 AF
+ .. .. B0 AF
+ .. .. CA ..
+
+pic small 24 snow
+ .. 2A .. 2A
+ 2A .. 2A ..
+ .. 2A .. 2A
+ 2A .. 2A ..
+
+pic small 24 fog
+ 94 94 94 ..
+ .. 94 94 94
+ 94 94 94 ..
+ .. .. .. ..
+
+# ---------------------------------------------------------------- 48 x 12
+
+# A cell is a tall strip here: shapes are drawn as columns of dots
+# (pixels four dots wide and one tall), and a shape in front owns
+# every cell it touches, so a cloud never shares a cell with the sun
+# behind it.
+
+size big 48 12 4
+size small 48 9 3
+
+# The sun: its disc, and eight rays
+pixels disc 48 12 4
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+----------YYYY----------
+--------YYYYYYYY--------
+--------YYYYYYYY--------
+--------YYYYYYYY--------
+------YYYYYYYYYYYY------
+------YYYYYYYYYYYY------
+------YYYYYYYYYYYY------
+------YYYYYYYYYYYY------
+------YYYYYYYYYYYY------
+------YYYYYYYYYYYY------
+------YYYYYYYYYYYY------
+------YYYYYYYYYYYY------
+--------YYYYYYYY--------
+--------YYYYYYYY--------
+--------YYYYYYYY--------
+----------YYYY----------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+
+part rays 48 12 4
+ .. .. C6 .. .. AD AE .. .. C4 .. ..
+ 80 80 .. .. .. .. .. .. .. .. 80 80
+ 87 87 .. .. .. .. .. .. .. .. 87 87
+ .. .. C3 .. .. AD AE .. .. C5 .. ..
+
+# The same sun up a row, for the sun with a cloud below it
+pixels hdisc 48 12 3
+----------YYYY----------
+--------YYYYYYYY--------
+--------YYYYYYYY--------
+--------YYYYYYYY--------
+------YYYYYYYYYYYY------
+------YYYYYYYYYYYY------
+------YYYYYYYYYYYY------
+------YYYYYYYYYYYY------
+------YYYYYYYYYYYY------
+------YYYYYYYYYYYY------
+------YYYYYYYYYYYY------
+------YYYYYYYYYYYY------
+--------YYYYYYYY--------
+--------YYYYYYYY--------
+--------YYYYYYYY--------
+----------YYYY----------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+
+part hrays 48 12 3
+ 80 80 .. .. .. .. .. .. .. .. 80 80
+ 87 87 .. .. .. .. .. .. .. .. 87 87
+ .. .. C3 .. .. AD AE .. .. C5 .. ..
+
+pixels ssun 48 5 2
+----YY----
+--YYYYYY--
+--YYYYYY--
+--YYYYYY--
+YYYYYYYYYY
+YYYYYYYYYY
+YYYYYYYYYY
+YYYYYYYYYY
+YYYYYYYYYY
+YYYYYYYYYY
+YYYYYYYYYY
+YYYYYYYYYY
+--YYYYYY--
+--YYYYYY--
+--YYYYYY--
+----YY----
+
+# The moon: a crescent
+pixels moon 48 7 4
+--------------
+--------------
+--------------
+--------------
+----------WW--
+--------WWWW--
+--------WWWWWW
+------WWWWWWWW
+------WWWW----
+----WWWWWW----
+----WWWWWW----
+----WWWWWW----
+----WWWW------
+--WWWWWW------
+--WWWWWW------
+--WWWWWW------
+--WWWWWW------
+--WWWWWW------
+--WWWWWW------
+----WWWW------
+----WWWWWW----
+----WWWWWW----
+----WWWWWW----
+------WWWW----
+------WWWWWWWW
+--------WWWWWW
+--------WWWW--
+----------WW--
+--------------
+--------------
+--------------
+--------------
+
+# Clouds
+pixels cloud 48 12 3
+------------------------
+------------....--------
+-----------.WWWW.-------
+----------..WWWW..------
+---------.WWWWWWWW.-----
+----....-.WWWWWWWW.-----
+---.WWWW..WWWWWWWW.-..--
+--..WWWW..WWWWWWWW..WW.-
+-.WWWWWWWWWWWWWWWWWWWW.-
+-.WWWWWWWWWWWWWWWWWWWW.-
+-.WWWWWWWWWWWWWWWWWWWW..
+-.WWWWWWWWWWWWWWWWWWWWWW
+..WWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+-.WWWWWWWWWWWWWWWWWWWW.-
+
+pixels mc 48 8 4
+----------------
+----------------
+----------------
+----------------
+----------------
+----------------
+----------------
+----------------
+----------------
+----------------
+----------------
+----------------
+----------------
+----------------
+----------------
+----------------
+----..----..----
+--..WW..-.WW..--
+-.WWWWWW..WWWW.-
+-.WWWWWWWWWWWW.-
+..WWWWWWWWWWWW..
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+-.WWWWWWWWWWWW.-
+----------------
+----------------
+----------------
+
+pixels pc 48 12 4
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+--------------..--------
+-------------.WW..------
+------------..WWWW.-----
+----..-----.WWWWWW.-----
+---.WW..---.WWWWWW.-----
+--..WWWW.--.WWWWWW..----
+-.WWWWWW.--.WWWWWWWW.---
+-.WWWWWW..-.WWWWWWWW..--
+-.WWWWWWWW..WWWWWWWWWW.-
+-.WWWWWWWW..WWWWWWWWWW.-
+..WWWWWWWW..WWWWWWWWWW.-
+WWWWWWWWWWWWWWWWWWWWWW..
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+-.WWWWWWWWWWWWWWWWWWWW.-
+------------------------
+------------------------
+------------------------
+
+pixels low 48 12 4
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+------------------------
+----..------..----------
+--..WW..--..WW..--------
+-.WWWWWW..WWWWWW.-....--
+-.WWWWWW..WWWWWW..WWWW.-
+..WWWWWWWWWWWWWWWWWWWW.-
+WWWWWWWWWWWWWWWWWWWWWW..
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+-.WWWWWWWWWWWWWWWWWWWW.-
+------------------------
+------------------------
+------------------------
+
+pixels pdisc 48 12 3
+------------------------
+------------------------
+------------------------
+------------------------
+----------YYYY----------
+--------YYYYYYYY--------
+--------YYYYYYYY--------
+--------YYYYYYYY--------
+------YYYYYYYYYYYY------
+------YYYYYYYYYYYY------
+------YYYYYYYYYYYY------
+------YYYYYYYYYYYY------
+------YYYYYYYYYYYY------
+------YYYYYYYYYYYY------
+------YYYYYYYYYYYY------
+------YYYYYYYYYYYY------
+--------YYYYYYYY--------
+--------YYYYYYYY--------
+--------YYYYYYYY--------
+----------YYYY----------
+------------------------
+------------------------
+------------------------
+------------------------
+
+part prays 48 12 2
+ .. .. C6 .. .. .. .. .. .. C4 .. ..
+ 94 94 .. .. .. .. .. .. .. .. 94 94
+
+pixels back 48 7 2
+--------------
+--------------
+----..--------
+---.WW..------
+--..WWWW.-..--
+-.WWWWWW..WW.-
+-.WWWWWW..WW.-
+-.WWWWWWWWWW..
+..WWWWWWWWWWWW
+WWWWWWWWWWWWWW
+WWWWWWWWWWWWWW
+WWWWWWWWWWWWWW
+WWWWWWWWWWWWWW
+WWWWWWWWWWWWWW
+WWWWWWWWWWWWWW
+-.WWWWWWWWWW.-
+
+pixels sc 48 8 3
+----------------
+----------------
+------------..--
+----------..WW.-
+----..---.WWWW.-
+---.WW..-.WWWW.-
+---.WWWW..WWWW..
+--..WWWW..WWWWWW
+-.WWWWWW..WWWWWW
+-.WWWWWWWWWWWWWW
+-.WWWWWWWWWWWWWW
+-.WWWWWWWWWWWWWW
+-.WWWWWWWWWWWWWW
+..WWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+-.WWWWWWWWWWWW.-
+
+pixels flat 48 12 2
+------------------------
+------------....--------
+-----------.WWWW.-------
+----------..WWWW..------
+---------.WWWWWWWW.-----
+----....-.WWWWWWWW.-----
+---.WWWW..WWWWWWWW.-..--
+--..WWWW..WWWWWWWW..WW.-
+-.WWWWWWWWWWWWWWWWWWWW.-
+-.WWWWWWWWWWWWWWWWWWWW.-
+-.WWWWWWWWWWWWWWWWWWWW.-
+..WWWWWWWWWWWWWWWWWWWW..
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWWWWWW
+
+pixels front 48 10 4
+--------------------
+--------------------
+--------------------
+--------------------
+--------------------
+--------------------
+--------------------
+--------------------
+--------------------
+--------------------
+----..--------------
+---.WW..------------
+---.WWWW.-----------
+--..WWWW.-----------
+-.WWWWWW.-----------
+-.WWWWWW..----------
+-.WWWWWWWW.-..------
+-.WWWWWWWW..WW.-----
+-.WWWWWWWWWWWW..----
+..WWWWWWWWWWWWWW.---
+WWWWWWWWWWWWWWWW..--
+WWWWWWWWWWWWWWWWWW.-
+WWWWWWWWWWWWWWWWWW.-
+WWWWWWWWWWWWWWWWWW..
+WWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWWWW
+-.WWWWWWWWWWWWWWWW.-
+--------------------
+--------------------
+--------------------
+
+# A storm cloud: its bottom row grey
+part belly 48 12 3
+ .. .. .. .. .. .. .. .. .. .. .. ..
+ .. .. .. .. .. .. .. .. .. .. .. ..
+ .. A1W A1W A1W A1W A1W A1W A1W A1W A1W A1W ..
+
+part rain 48 12 1
+ .. C4 .. C3 .. C4 .. C3 .. C4 .. C3
+
+part srain 48 8 1
+ .. C4 .. C3 .. C4 .. C3
+
+part bolt 48 12 2
+ .. .. .. .. .. .. .. .. B0 AF .. ..
+ .. .. .. .. .. .. .. .. B0 AF .. ..
+
+part train 48 12 1
+ .. C4 .. C3 .. .. .. .. .. C4 .. C3
+
+part flakes 48 12 2
+ .. BC .. .. .. BC .. .. .. BC .. ..
+ .. .. .. BC .. .. .. BC .. .. .. BC
+
+pic big 48 clear
++ disc 0 0
++ rays 0 0
+
+pic big 48 mainly
++ hdisc 0 0
++ hrays 0 0
++ mc 4 0
+
+pic big 48 partly
++ pdisc 0 0
++ prays 0 0
++ low 0 0
+
+pic big 48 cloudy
++ back 5 0
++ front 0 0
+
+pic big 48 showers
++ ssun 0 0
++ sc 4 0
++ srain 4 3
+
+pic big 48 rain
++ cloud 0 0
++ belly 0 0
++ rain 0 3
+
+pic big 48 thunder
++ cloud 0 0
++ belly 0 0
++ train 0 3
++ bolt 0 2
+
+pic big 48 snow
++ flat 0 0
++ flakes 0 2
+
+pic big 48 fog
+ 94 94 94 94 94 94 94 94 .. .. .. ..
+ .. .. .. 94 94 94 94 94 94 94 94 94
+ .. 94 94 94 94 94 94 94 94 94 .. ..
+ 94 94 94 94 94 94 .. .. .. .. .. ..
+
+pic big 48 clear-night
++ moon 2 0
+ .. .. .. .. .. .. .. .. .. 2B .. ..
+ .. .. .. .. .. .. .. .. .. .. .. ..
+ .. .. .. .. .. .. .. .. .. .. .. 2B
+ .. .. .. .. .. .. .. .. .. .. .. ..
+
+pic big 48 mainly-night
++ moon 1 0
++ mc 4 0
+ .. .. .. .. .. .. .. .. .. 2B .. ..
+ .. .. .. .. .. .. .. .. .. .. .. ..
+ .. .. .. .. .. .. .. .. .. .. .. ..
+ .. .. .. .. .. .. .. .. .. .. .. ..
+
+pic big 48 partly-night
++ moon 2 0
++ low 0 0
+ .. .. .. .. .. .. .. .. .. .. .. 2B
+ .. .. .. .. .. .. .. .. .. .. .. ..
+ .. .. .. .. .. .. .. .. .. .. .. ..
+ .. .. .. .. .. .. .. .. .. .. .. ..
+
+# The forecast's: the one thing each
+pixels sdisc 48 9 3
+------------------
+------------------
+--------YY--------
+------YYYYYY------
+------YYYYYY------
+----YYYYYYYYYY----
+----YYYYYYYYYY----
+----YYYYYYYYYY----
+--YYYYYYYYYYYYYY--
+--YYYYYYYYYYYYYY--
+--YYYYYYYYYYYYYY--
+--YYYYYYYYYYYYYY--
+--YYYYYYYYYYYYYY--
+--YYYYYYYYYYYYYY--
+--YYYYYYYYYYYYYY--
+--YYYYYYYYYYYYYY--
+----YYYYYYYYYY----
+----YYYYYYYYYY----
+----YYYYYYYYYY----
+------YYYYYY------
+------YYYYYY------
+--------YY--------
+------------------
+------------------
+
+part srays9 48 9 3
+ C5 .. .. .. .. .. .. .. C3
+ .. .. .. .. .. .. .. .. ..
+ C4 .. .. .. .. .. .. .. C6
+
+pixels ssun5 48 5 2
+----YY----
+--YYYYYY--
+--YYYYYY--
+--YYYYYY--
+YYYYYYYYYY
+YYYYYYYYYY
+YYYYYYYYYY
+YYYYYYYYYY
+YYYYYYYYYY
+YYYYYYYYYY
+YYYYYYYYYY
+YYYYYYYYYY
+--YYYYYY--
+--YYYYYY--
+--YYYYYY--
+----YY----
+
+pixels scl 48 9 3
+------------------
+------------------
+------------------
+------------------
+------------------
+------------..----
+----------..WW.---
+----..---.WWWW..--
+---.WW..-.WWWWWW.-
+--..WWWW..WWWWWW.-
+-.WWWWWW..WWWWWW.-
+-.WWWWWW..WWWWWW.-
+-.WWWWWWWWWWWWWW..
+..WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWW
+-.WWWWWWWWWWWWWW.-
+------------------
+
+pixels lowcl 48 9 3
+------------------
+------------------
+------------------
+------------------
+------------------
+------------------
+------------------
+------------------
+------------..----
+----..----..WW.---
+---.WW..-.WWWW..--
+--..WWWW..WWWWWW.-
+-.WWWWWW..WWWWWW.-
+-.WWWWWWWWWWWWWW.-
+-.WWWWWWWWWWWWWW..
+..WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWWW
+-.WWWWWWWWWWWWWW.-
+
+pixels tiny 48 5 3
+----------
+----------
+----------
+----------
+----------
+----------
+----------
+----------
+----..----
+---.WW.---
+--..WW.---
+-.WWWW..--
+-.WWWWWW..
+..WWWWWWWW
+WWWWWWWWWW
+WWWWWWWWWW
+WWWWWWWWWW
+WWWWWWWWWW
+WWWWWWWWWW
+WWWWWWWWWW
+WWWWWWWWWW
+WWWWWWWWWW
+-.WWWWWW.-
+----------
+
+pic small 48 clear
++ sdisc 0 0
++ srays9 0 0
+
+pic small 48 mainly
++ ssun5 0 0
++ tiny 4 0
+
+pic small 48 partly
++ ssun5 3 0
++ lowcl 0 0
+
+pic small 48 cloudy
++ scl 0 0
+
+pic small 48 showers
++ ssun5 0 0
+ .. .. .. .. .. .. C4 .. C3
+ .. .. .. .. .. C4 .. C3 ..
+ .. .. .. C4 .. C3 .. .. ..
+
+pic small 48 rain
+ .. C4 .. C3 .. C4 .. C3 ..
+ C3 .. C4 .. C3 .. C4 .. C3
+ .. C4 .. C3 .. C4 .. C3 ..
+
+pic small 48 thunder
+ .. .. .. .. B0 AF .. .. ..
+ .. .. .. .. B0 AF .. .. ..
+ .. .. .. .. C9 .. .. .. ..
+
+pic small 48 snow
+ .. BC .. .. .. BC .. .. ..
+ .. .. .. BC .. .. .. BC ..
+ .. BC .. .. .. BC .. .. ..
+
+pic small 48 fog
+ 94 94 94 94 94 94 .. .. ..
+ .. .. 94 94 94 94 94 94 94
+ 94 94 94 94 94 94 94 .. ..
+
+# ---------------------------------------------------------------- digits
+
+# The big temperature: seven bars, the strokes in the outer columns and
+# the bars in the middle one (a stroke and a bar never share a cell: the
+# ROM has no glyph for both). 'o' is the degree mark, a small square.
+
+digits 24 4
+glyph 0 3 cells
+ 9D 9B 9C
+ 9D __ 9C
+ 9D __ 9C
+ 9D 9A 9C
+glyph 1 1 cells
+ 9C
+ 9C
+ 9C
+ 9C
+glyph 2 3 cells
+ A6 9B 9C
+ A5 9A 9C
+ 9D __ __
+ 9D 9A A7
+glyph 3 3 cells
+ A6 9B 9C
+ A5 9A 9C
+ __ __ 9C
+ A5 9A 9C
+glyph 4 3 cells
+ 9D __ 9C
+ 9D 9A 9C
+ __ __ 9C
+ __ __ 9C
+glyph 5 3 cells
+ 9D 9B A8
+ 9D 9A A7
+ __ __ 9C
+ A5 9A 9C
+glyph 6 3 cells
+ 9D 9B A8
+ 9D 9A A7
+ 9D __ 9C
+ 9D 9A 9C
+glyph 7 3 cells
+ A6 9B 9C
+ __ __ 9C
+ __ __ 9C
+ __ __ 9C
+glyph 8 3 cells
+ 9D 9B 9C
+ 9D 9A 9C
+ 9D __ 9C
+ 9D 9A 9C
+glyph 9 3 cells
+ 9D 9B 9C
+ 9D 9A 9C
+ __ __ 9C
+ A5 9A 9C
+glyph - 2 cells
+ __ __
+ 9A 9A
+ __ __
+ __ __
+glyph . 1 cells
+ __
+ __
+ __
+ AB
+glyph o 1 cells
+ AC
+ __
+ __
+ __
+
+digits 48 3
+glyph 0 4 cells
+ A1 91 A1 __
+ A1 __ A1 __
+ A1 90 A1 __
+glyph 1 2 cells
+ A1 __
+ A1 __
+ A1 __
+glyph 2 4 cells
+ 91 91 A1 __
+ 9E 94 A2 __
+ A1 90 90 __
+glyph 3 4 cells
+ 91 91 A1 __
+ 94 94 A1 __
+ 90 90 A1 __
+glyph 4 4 cells
+ A1 __ A1 __
+ A2 94 A1 __
+ __ __ A1 __
+glyph 5 4 cells
+ A1 91 91 __
+ A2 94 9E __
+ 90 90 A1 __
+glyph 6 4 cells
+ A1 91 91 __
+ A1 94 9E __
+ A1 90 A1 __
+glyph 7 4 cells
+ 91 91 A1 __
+ __ __ A1 __
+ __ __ A1 __
+glyph 8 4 cells
+ A1 91 A1 __
+ A1 94 A1 __
+ A1 90 A1 __
+glyph 9 4 cells
+ A1 91 A1 __
+ A2 94 A1 __
+ 90 90 A1 __
+glyph - 3 cells
+ __ __ __
+ 94 94 __
+ __ __ __
+glyph . 2 cells
+ __ __
+ __ __
+ 90 __
+glyph o 1 cells
+ AC
+ __
+ __
+

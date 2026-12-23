@@ -198,35 +198,38 @@ uint8_t wx_find(const char *name)
 uint8_t wx_current(void)
 {
     static char rise[17], set[17];
-    char    code[6], wdir[6];
+    char    code[6], wdir[6], day[4];
     uint8_t err;
-    kv_t    kvs[6];
+    kv_t    kvs[7];
 
     memset(&wx_now, 0, sizeof(wx_now));
     wx_have_days = 0;
 
     /* the temperatures, the humidity, the sky */
     om_url("&forecast_days=1&current=temperature_2m,apparent_temperature,"
-           "relative_humidity_2m,dew_point_2m,weather_code");
+           "relative_humidity_2m,dew_point_2m,weather_code,is_day");
     strcat(net_url, temp_unit[wx_units]);
     err = net_open();
     if (err)
         return err;
     code[0] = 0;
+    day[0] = 0;
     kvs[0].name = "time";                 kvs[0].dst = wx_now.time;  kvs[0].size = sizeof(wx_now.time);
     kvs[1].name = "temperature_2m";       kvs[1].dst = wx_now.temp;  kvs[1].size = V_LEN;
     kvs[2].name = "apparent_temperature"; kvs[2].dst = wx_now.feels; kvs[2].size = V_LEN;
     kvs[3].name = "relative_humidity_2m"; kvs[3].dst = wx_now.hum;   kvs[3].size = V_LEN;
     kvs[4].name = "dew_point_2m";         kvs[4].dst = wx_now.dew;   kvs[4].size = V_LEN;
     kvs[5].name = "weather_code";         kvs[5].dst = code;     kvs[5].size = sizeof(code);
+    kvs[6].name = "is_day";               kvs[6].dst = day;      kvs[6].size = sizeof(day);
     net_get("/current", ans, ANS);
-    kv_take(kvs, 6);
+    kv_take(kvs, 7);
     net_get("/timezone_abbreviation", wx_now.zone, sizeof(wx_now.zone));
     net_close();
     wx_progress();
     if (!wx_now.time[0] || !wx_now.temp[0])
         return NE_DATA;
     wx_now.code = (uint8_t) atoi(code);
+    wx_now.day = day[0] != '0';                 /* day if it isn't said */
 
     /* the air, the wind, the sun */
     om_url("&forecast_days=1&current=cloud_cover,pressure_msl,wind_speed_10m,"

@@ -44,8 +44,11 @@ Weather application for FujiNet on Atari, ADAM, Apple II, C64, CoCo, MS-DOS, OSI
   to CONFIG (card firmware with FujiNetWIFI/fujinet-firmware#2839).
 - The place and the units are kept in app keys as the Adam keeps them
   (creator $B0C1); the weather refreshes every 15 minutes.
-- The pictures: `osic1p/tools/mkicons_osi.py` makes `osic1p/src/icons.c`
-  (Pillow and the character ROM; the build uses the committed file).
+- The pictures and the big digits are placed by hand, glyph by glyph, in
+  `osic1p/art/weather.art`; `osic1p/tools/mkart_osi.py` makes
+  `osic1p/src/icons.c` from it and preview sheets in `build/osic1p/art/`
+  (Pillow and the character ROM; the build uses the committed file). At
+  night the weather now shows the moon (open-meteo's `is_day`).
 - Testing: `osic1p/rig/rig.sh` runs a disk in FujiNet Go OSI's headless
   runner against `osic1p/rig/fakeom.py` (a disk built with
   `WX_DEFS=-DWX_FAKE osic1p/tools/build.sh fake`) or the real servers

@@ -31,6 +31,7 @@ typedef struct {
     char    vis[V_LEN];         /* metres, whatever the units */
     int16_t wdir;               /* degrees */
     uint8_t code;               /* WMO weather code */
+    uint8_t day;                /* 1 day, 0 night (open-meteo's is_day) */
     char    rise[6];            /* local "07:15" */
     char    set[6];
 } wx_cur;
